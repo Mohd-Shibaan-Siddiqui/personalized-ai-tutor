@@ -15,6 +15,12 @@ const envSchema = z.object({
   LOG_LEVEL: z.enum(LOG_LEVELS).default('info'),
   WEB_ORIGIN: z.url().default('http://localhost:5173'),
   DATABASE_URL: postgresUrl,
+  // Signs access tokens (HS256). Must be long and random: `npm run setup:env` generates one.
+  JWT_SECRET: z.string().min(32, 'must be at least 32 characters (use npm run setup:env)'),
+  ACCESS_TOKEN_TTL_MINUTES: z.coerce.number().int().min(1).max(60).default(15),
+  REFRESH_TOKEN_TTL_DAYS: z.coerce.number().int().min(1).max(30).default(7),
+  // bcrypt work factor. 12 in real use; tests lower it to keep them fast.
+  BCRYPT_COST: z.coerce.number().int().min(4).max(15).default(12),
 });
 
 export type Config = {
@@ -23,6 +29,10 @@ export type Config = {
   logLevel: (typeof LOG_LEVELS)[number];
   webOrigin: string;
   databaseUrl: string;
+  jwtSecret: string;
+  accessTokenTtlMinutes: number;
+  refreshTokenTtlDays: number;
+  bcryptCost: number;
 };
 
 /** Validates an environment object (pure: easy to test with fake values). */
@@ -35,11 +45,20 @@ export function loadConfig(env: NodeJS.ProcessEnv): Config {
     throw new Error(`Invalid environment configuration:\n${problems}`);
   }
   const e = parsed.data;
+  if (e.NODE_ENV === 'production' && e.BCRYPT_COST < 12) {
+    throw new Error(
+      'Invalid environment configuration:\n  - BCRYPT_COST: must be ≥ 12 in production',
+    );
+  }
   return {
     nodeEnv: e.NODE_ENV,
     port: e.PORT,
     logLevel: e.LOG_LEVEL,
     webOrigin: e.WEB_ORIGIN,
     databaseUrl: e.DATABASE_URL,
+    jwtSecret: e.JWT_SECRET,
+    accessTokenTtlMinutes: e.ACCESS_TOKEN_TTL_MINUTES,
+    refreshTokenTtlDays: e.REFRESH_TOKEN_TTL_DAYS,
+    bcryptCost: e.BCRYPT_COST,
   };
 }

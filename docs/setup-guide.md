@@ -108,7 +108,7 @@ cd ai-tutor
 npm run setup:env        # creates .env and apps\api\.env with generated, matching passwords
 ```
 
-`setup:env` never overwrites an existing `.env`. It currently creates the root and `apps/api` files; the `apps/web` and `services/ai` files are added to it in later Phase 1 steps. To make a secret by hand:
+`setup:env` never overwrites an existing `.env`, but it **appends variables that were added to an `.env.example` later**, so run it again after pulling changes. It currently creates the root and `apps/api` files; the `apps/web` and `services/ai` files are added to it in later Phase 1 steps. To make a secret by hand:
 ```powershell
 node -e "console.log(require('crypto').randomBytes(48).toString('base64url'))"
 ```
@@ -130,8 +130,9 @@ node -e "console.log(require('crypto').randomBytes(48).toString('base64url'))"
 | `DATABASE_URL` | `postgresql://tutor_app:<pw>@localhost:5433/ai_tutor` |
 | `MIGRATION_DATABASE_URL` | `postgresql://tutor_migrator:<pw>@localhost:5433/ai_tutor` (used only by migration scripts) |
 | `TEST_DATABASE_URL` / `TEST_MIGRATION_DATABASE_URL` | Same, for the `ai_tutor_test` database (integration tests wipe it) |
-| `JWT_SECRET` | generated secret |
+| `JWT_SECRET` | generated secret (≥ 32 characters) |
 | `ACCESS_TOKEN_TTL_MINUTES` / `REFRESH_TOKEN_TTL_DAYS` | `15` / `7` |
+| `BCRYPT_COST` | `12` (tests use 4; production refuses < 12) |
 | `WEB_ORIGIN` | `http://localhost:5173` (CORS + Origin check) |
 | `AI_SERVICE_URL` | `http://127.0.0.1:8000` |
 | `AI_INTERNAL_TOKEN` | generated secret (**same value** as in the AI service) |

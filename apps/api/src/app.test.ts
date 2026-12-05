@@ -17,10 +17,10 @@ const prisma = createPrisma(config.databaseUrl);
 const app = createApp(
   { config, logger: silentLogger, prisma },
   {
-    registerTestRoutes(router) {
+    registerTestRoutes({ publicApi: router }) {
       router.post(
         '/echo',
-        validateBody(z.object({ email: z.email(), age: z.number().int().min(16) })),
+        validateBody(z.strictObject({ email: z.email(), age: z.number().int().min(16) })),
         (req, res) => {
           res.json(req.body);
         },
@@ -90,7 +90,7 @@ describe('request IDs and security headers', () => {
 
 describe('error format', () => {
   it('answers unknown routes with 404 NOT_FOUND in the standard body', async () => {
-    const res = await request(app).get('/api/v1/does-not-exist');
+    const res = await request(app).get('/does-not-exist');
     expect(res.status).toBe(404);
     expect(res.body).toEqual({
       error: {
@@ -152,11 +152,17 @@ describe('validateBody', () => {
     expect(paths).toEqual(['age', 'email']);
   });
 
-  it('passes the parsed body on and drops unknown fields', async () => {
+  it('passes the parsed body on', async () => {
+    const res = await request(app).post('/api/v1/echo').send({ email: 'a@b.co', age: 20 });
+    expect(res.status).toBe(200);
+    expect(res.body).toEqual({ email: 'a@b.co', age: 20 });
+  });
+
+  it('rejects unknown fields with strict schemas (security checklist)', async () => {
     const res = await request(app)
       .post('/api/v1/echo')
       .send({ email: 'a@b.co', age: 20, isAdmin: true });
-    expect(res.status).toBe(200);
-    expect(res.body).toEqual({ email: 'a@b.co', age: 20 });
+    expect(res.status).toBe(400);
+    expect(res.body.error.details[0].message).toMatch(/isAdmin/);
   });
 });

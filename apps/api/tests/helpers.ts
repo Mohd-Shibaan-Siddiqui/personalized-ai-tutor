@@ -8,7 +8,13 @@ export function testConfig(overrides: Partial<Config> = {}): Config {
   if (!testUrl) {
     throw new Error('TEST_DATABASE_URL is not set (run `npm run setup:env` in the repo root).');
   }
-  const config = loadConfig({ ...process.env, NODE_ENV: 'test', DATABASE_URL: testUrl });
+  const config = loadConfig({
+    ...process.env,
+    NODE_ENV: 'test',
+    DATABASE_URL: testUrl,
+    // Same algorithm, much faster: keeps the test suite quick.
+    BCRYPT_COST: '4',
+  });
   return { ...config, ...overrides };
 }
 

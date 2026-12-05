@@ -52,6 +52,8 @@ Design approved. **No code exists yet.** Next: the Phase 1 implementation plan, 
 - Raw SQL only via parameterized `$queryRaw`, never string concatenation.
 - Secrets only in `.env` (git-ignored). Keep `.env.example` current.
 - Endpoint checklist: `docs/api-documentation.md` § 10. Definition of Done: `docs/development-roadmap.md` § 7.3.
+- **Node API structure** (`apps/api/src`): each feature is `modules/<name>/` with `*.schemas.ts` (Zod, **`z.strictObject`**), `*.service.ts` (logic + Prisma, created by a `create…Service(deps)` factory), `*.routes.ts` (HTTP only). Mount routers that need login on **`protectedApi`** in `app.ts` (it runs `authenticate()` first). Responses are built field by field with DTO functions, never by returning a Prisma row. Throw `AppError(code, message)` for expected errors.
+- **Tests** (`apps/api`): integration tests use the `ai_tutor_test` DB via `tests/helpers.ts` (bcrypt cost 4). Add every new protected endpoint to `PROTECTED` in `tests/api/security.test.ts`.
 
 ## Repository layout and ownership
 `apps/web` (Member 1) · `apps/api` (Member 2) · `services/ai` (Member 3) · `packages/contracts` (shared; the other side reviews) · `docs/` (all) · `infra/db/init` (DB roles). Member assignment: pending (roadmap D23).

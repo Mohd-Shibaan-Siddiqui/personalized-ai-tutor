@@ -239,7 +239,7 @@ Errors: `400 VALIDATION_FAILED`, `409 EMAIL_TAKEN`, `429 RATE_LIMITED`.
 }
 ```
 Validation: `timezone` must be a valid IANA zone · numeric ranges as in database-schema § 5A.
-`/profile/onboarding/complete` returns `422 BUSINESS_RULE` (`details.rule = ONBOARDING_INCOMPLETE`, `details.missing = ["activeCourse", "subjects"]`) until the minimum setup exists: an active course with ≥ 1 subject. (Availability becomes required in Phase 9.)
+`/profile/onboarding/complete` returns `422 BUSINESS_RULE` (`details.rule = ONBOARDING_INCOMPLETE`, `details.missing = ["activeCourse", "subjects"]`) until the minimum setup exists: an active course with ≥ 1 subject. (Availability becomes required in Phase 9.) **Phase 1 (implemented):** only `degreeProgram` is required; the course/subject checks arrive with Phase 2. Calling it again after completion returns the profile unchanged.
 
 ### 7.3 Academic structure: Phase 2 (full detail)
 
@@ -707,6 +707,7 @@ flowchart LR
 | Date | Change |
 |---|---|
 | 2026-12-05 | Initial draft (conventions, Phases 1–5 in full, internal API) |
+| 2026-12-06 | Phase 1 auth/profile implemented. Clarifications: refresh cookie is named `tutor_rt`; `/auth/refresh` and `/auth/logout` return **403 `FORBIDDEN`** when `Origin` is missing or wrong; a failed refresh also clears the cookie; logout ends only the current login (token family), not other devices; unknown `/api/v1/*` paths return **401** without a token (the protected router authenticates first) and 404 with one; access tokens carry `iss: ai-tutor-api`, `aud: ai-tutor-web`; `PUT /profile` requires every editable field, rejects `maxDailyStudyMinutes < preferredSessionMinutes`, and `explanationLanguage` must look like `en` or `en-IN`; empty `institution`/`degreeProgram` are stored as `null`. In Phase 1, onboarding completion only requires `degreeProgram` (`details.missing = ["degreeProgram"]`); the course/subject requirement is added in Phase 2 |
 
 ---
 

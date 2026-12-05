@@ -7,9 +7,20 @@ import { pinoHttp } from 'pino-http';
 import type { Config } from './config/env.js';
 import type { Logger } from './lib/logger.js';
 import type { PrismaClient } from './lib/prisma.js';
+import { authenticate } from './middleware/authenticate.js';
 import { errorHandler, notFoundHandler } from './middleware/errorHandler.js';
+import {
+  createRateLimiters,
+  DEFAULT_RATE_LIMITS,
+  type RateLimitSettings,
+} from './middleware/rateLimits.js';
 import { requestId } from './middleware/requestId.js';
+import { protectedAuthRouter, publicAuthRouter } from './modules/auth/auth.routes.js';
+import { createAuthService, type PasswordHasher } from './modules/auth/auth.service.js';
+import { createTokenService } from './modules/auth/token.service.js';
 import { healthRouter } from './modules/health/health.routes.js';
+import { profileRouter } from './modules/profile/profile.routes.js';
+import { createProfileService } from './modules/profile/profile.service.js';
 
 export type AppDeps = {
   config: Config;
@@ -18,11 +29,16 @@ export type AppDeps = {
 };
 
 export type AppOptions = {
-  /** Lets tests mount extra routes under /api/v1 before the 404 and error handlers. */
-  registerTestRoutes?: (router: Router) => void;
+  /** Lets tests mount extra routes before the 404 and error handlers. */
+  registerTestRoutes?: (routers: { publicApi: Router; protectedApi: Router }) => void;
+  rateLimits?: RateLimitSettings;
+  /** Tests can observe or replace password hashing. */
+  passwords?: PasswordHasher;
+  now?: () => Date;
 };
 
 export function createApp(deps: AppDeps, options: AppOptions = {}): Express {
+  const { config, prisma } = deps;
   const app = express();
 
   // Security headers (no-sniff, frame denial, strict CSP for JSON responses, …).
@@ -41,12 +57,38 @@ export function createApp(deps: AppDeps, options: AppOptions = {}): Express {
   app.use(express.json({ limit: '100kb' }));
 
   // Operational endpoint, outside the versioned API (architecture § 11).
-  app.use(healthRouter({ prisma: deps.prisma }));
+  app.use(healthRouter({ prisma }));
 
-  // Public API. Feature routers (auth, profile, …) are mounted here from step 4 onward.
-  const api = Router();
-  options.registerTestRoutes?.(api);
-  app.use('/api/v1', api);
+  // Services: plain objects with their dependencies passed in.
+  const tokens = createTokenService({
+    secret: config.jwtSecret,
+    accessTtlMinutes: config.accessTokenTtlMinutes,
+  });
+  const auth = createAuthService({
+    prisma,
+    config,
+    tokens,
+    ...(options.passwords && { passwords: options.passwords }),
+    ...(options.now && { now: options.now }),
+  });
+  const profiles = createProfileService({ prisma, ...(options.now && { now: options.now }) });
+  const limiters = createRateLimiters(options.rateLimits ?? DEFAULT_RATE_LIMITS);
+
+  // Public API, in two parts:
+  //  - publicApi: works without login (register, login, refresh, logout).
+  //  - protectedApi: authenticate() runs FIRST for every route on it. New feature
+  //    routers are mounted here, so a forgotten auth check is impossible by design.
+  const publicApi = Router();
+  publicApi.use(publicAuthRouter({ auth, webOrigin: config.webOrigin, limiters }));
+
+  const protectedApi = Router();
+  protectedApi.use(authenticate(tokens));
+  protectedApi.use(protectedAuthRouter({ auth }));
+  protectedApi.use(profileRouter({ profiles }));
+
+  options.registerTestRoutes?.({ publicApi, protectedApi });
+
+  app.use('/api/v1', limiters.general, publicApi, protectedApi);
 
   app.use(notFoundHandler);
   app.use(errorHandler);

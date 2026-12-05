@@ -1,53 +1,70 @@
 #!/usr/bin/env node
-// Creates the local .env files with generated secrets: `npm run setup:env`.
+// Creates or completes the local .env files: `npm run setup:env`.
 //
-// - Never overwrites an existing file (delete it first if you really want a new one;
-//   for the root .env that also means `npm run db:reset`, because the database
-//   container keeps the passwords it was first created with).
-// - Database passwords are generated once (root .env) and copied into the
-//   connection URLs of the apps, so they always match.
+// - A missing .env is created from its .env.example.
+// - An existing .env is never changed, except that variables added to .env.example
+//   since then are APPENDED (so teammates pick up new settings without losing theirs).
+// - Values "change-me" are replaced with generated secrets.
+// - Database passwords are generated once (root .env) and copied into the connection
+//   URLs of the apps, so they always match. If you change a root password after the
+//   database container was created, you must also `npm run db:reset`.
 import { randomBytes } from 'node:crypto';
-import { existsSync, readFileSync, writeFileSync } from 'node:fs';
+import { appendFileSync, existsSync, readFileSync, writeFileSync } from 'node:fs';
 import { dirname, join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 
 const root = join(dirname(fileURLToPath(import.meta.url)), '..');
-const secret = () => randomBytes(24).toString('base64url');
+const secret = () => randomBytes(32).toString('base64url');
+const LINE = /^([A-Z0-9_]+)=(.*)$/;
 
 function parseEnv(text) {
   const values = {};
   for (const line of text.split(/\r?\n/)) {
-    const match = /^([A-Z0-9_]+)=(.*)$/.exec(line.trim());
+    const match = LINE.exec(line.trim());
     if (match) values[match[1]] = match[2];
   }
   return values;
 }
 
-/** Copies an .env.example, replacing values via `replace(key, value)`. */
-function createFromExample(relDir, replace) {
+/** Creates `<relDir>/.env` or appends variables it is missing. `value(key, exampleValue)`. */
+function syncFromExample(relDir, value) {
   const target = join(root, relDir, '.env');
-  if (existsSync(target)) {
-    console.log(`skip    ${join(relDir, '.env')} (already exists)`);
+  const name = join(relDir, '.env');
+  const exampleLines = readFileSync(join(root, relDir, '.env.example'), 'utf8').split(/\r?\n/);
+
+  if (!existsSync(target)) {
+    const output = exampleLines.map((line) => {
+      const match = LINE.exec(line);
+      return match ? `${match[1]}=${value(match[1], match[2])}` : line;
+    });
+    writeFileSync(target, output.join('\n'));
+    console.log(`created ${name}`);
     return;
   }
-  const example = readFileSync(join(root, relDir, '.env.example'), 'utf8');
-  const output = example
-    .split(/\r?\n/)
-    .map((line) => {
-      const match = /^([A-Z0-9_]+)=(.*)$/.exec(line);
-      return match ? `${match[1]}=${replace(match[1], match[2])}` : line;
-    })
-    .join('\n');
-  writeFileSync(target, output);
-  console.log(`created ${join(relDir, '.env')}`);
+
+  const existing = parseEnv(readFileSync(target, 'utf8'));
+  const missing = exampleLines
+    .map((line) => LINE.exec(line))
+    .filter((match) => match && !(match[1] in existing))
+    .map((match) => `${match[1]}=${value(match[1], match[2])}`);
+  if (missing.length === 0) {
+    console.log(`ok      ${name} (complete)`);
+    return;
+  }
+  const current = readFileSync(target, 'utf8');
+  const separator = current.endsWith('\n') ? '' : '\n';
+  appendFileSync(target, `${separator}\n# Added by setup:env\n${missing.join('\n')}\n`);
+  console.log(`updated ${name}: added ${missing.map((l) => l.split('=')[0]).join(', ')}`);
 }
 
+const generateSecrets = (_key, example) => (example === 'change-me' ? secret() : example);
+
 // 1. Root .env: database passwords for Docker Compose.
-createFromExample('.', (_key, value) => (value === 'change-me' ? secret() : value));
+syncFromExample('.', generateSecrets);
 const rootEnv = parseEnv(readFileSync(join(root, '.env'), 'utf8'));
 const port = rootEnv.DB_PORT || '5433';
 
-// 2. apps/api/.env: connection URLs built from those passwords.
+// 2. apps/api/.env: connection URLs built from those passwords, other secrets generated.
 const url = (role, password, db) =>
   `postgresql://${role}:${encodeURIComponent(password)}@localhost:${port}/${db}`;
 const apiUrls = {
@@ -60,4 +77,4 @@ const apiUrls = {
     'ai_tutor_test',
   ),
 };
-createFromExample('apps/api', (key, value) => apiUrls[key] ?? value);
+syncFromExample('apps/api', (key, example) => apiUrls[key] ?? generateSecrets(key, example));
