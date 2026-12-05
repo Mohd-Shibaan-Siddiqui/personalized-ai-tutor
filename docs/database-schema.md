@@ -938,15 +938,15 @@ Prisma covers ordinary tables, relations, enums, unique constraints and normal i
 
 | Feature | Where used | How |
 |---|---|---|
-| `vector(384)` column | `document_chunks.embedding` | `Unsupported("vector(384)")` in the schema plus `CREATE EXTENSION vector`. Prisma's client **can't read or write** this column; Node uses `$queryRaw` when needed |
-| Generated `tsvector` column + GIN index | `document_chunks.content_tsv` | Raw SQL; declared as `Unsupported("tsvector")` |
-| `CHECK` constraints | Throughout | Raw SQL |
-| Partial unique/indexes | "one active course/schedule", job queue, primary topic | Raw SQL |
-| `NULLS NOT DISTINCT` uniques | `topics`, `teacher_style_signals`, `topic_priority_scores` | Raw SQL |
-| Expression unique | `subjects (course_id, lower(name))` | Raw SQL |
-| Column-level `GRANT`s | `tutor_ai` role | Raw SQL |
+| `vector(384)` column | `document_chunks.embedding` | `Unsupported("vector(384)")` in the schema. **No `CREATE EXTENSION` in migrations**: pgvector isn't a trusted extension, so it comes from `template1` (init script). Prisma's client **can't read or write** this column and has no `create()` for the model; Node uses `$queryRaw` when needed |
+| Generated `tsvector` column + GIN index | `document_chunks.content_tsv` | Declare `@default(dbgenerated("<exact expression>"))` and `@@index(..., type: Gin)`, then hand-edit `DEFAULT` → `GENERATED ALWAYS AS (…) STORED` |
+| `CHECK` constraints | Throughout | Raw SQL (Prisma ignores them) |
+| Partial unique/indexes | "one active course/schedule", job queue, primary topic | Raw SQL (Prisma ignores them) |
+| `NULLS NOT DISTINCT` uniques | `topics`, `teacher_style_signals`, `topic_priority_scores` | Declare `@@unique`, then hand-edit the SQL to add `NULLS NOT DISTINCT` |
+| Expression unique | `subjects (course_id, lower(name))` | Raw SQL (Prisma ignores them) |
+| Column-level `GRANT`s | `tutor_ai` role | Raw SQL (Prisma ignores them) |
 
-**A risk to check in Phase 1:** Prisma may treat database objects it can't represent (for example some partial or expression indexes) as *drift*, and propose dropping them in a later migration. In Phase 1 we will test this, decide on the safest pattern, and record it in `setup-guide.md` and `CLAUDE.md`. Every member must **read each generated migration SQL before applying it**.
+**Drift risk, tested in Phase 1 (2026-12-06):** see **[`prisma-migrations.md`](prisma-migrations.md)** for the workflow and the per-object results. In short: CHECKs, partial and expression indexes and grants are ignored by Prisma and survive; `NULLS NOT DISTINCT`, GIN indexes and generated columns survive **only if declared** in `schema.prisma`; HNSW indexes can't be declared (not needed for the MVP). Every member must **read each generated migration SQL before applying it**, and `npm run db:drift` must report no difference.
 
 Prisma is used for **ordinary application queries**. These use raw SQL (`$queryRaw` with parameters, **never string concatenation**):
 - Vector and hybrid search (in Python, via the `tutor_ai` role).

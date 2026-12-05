@@ -25,7 +25,8 @@
     "dev:api": "npm run dev -w @ai-tutor/api",
     "db:migrate": "npm run db:migrate -w @ai-tutor/api",
     "db:seed": "npm run db:seed -w @ai-tutor/api",
-    "db:status": "npm run db:status -w @ai-tutor/api"
+    "db:status": "npm run db:status -w @ai-tutor/api",
+    "db:drift": "npm run db:drift -w @ai-tutor/api"
   },
   "devDependencies": {
     "@eslint/js": "^10.0.1",

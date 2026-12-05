@@ -64,7 +64,7 @@ Root (Windows PowerShell or any shell; Docker Desktop must be running):
 - `npm run setup:env`: create missing `.env` files with generated, matching passwords
 - `npm run db:migrate` / `db:status` / `db:seed`: Prisma migrations and demo data (`demo@student.local` / `demo-student-2026`)
 - `npm run dev:api` · `npm test` · `npm run typecheck`
-- New migration: edit `schema.prisma` → `npm run db:migrate:create -w @ai-tutor/api` → **read and edit the SQL** (hand-written section at the end) → `npm run db:migrate`
+- New migration: edit `schema.prisma` → `npm run db:migrate:create -w @ai-tutor/api -- --name <name>` → **read and edit the SQL** (hand-written section at the end) → `npm run db:migrate` → `npm run db:drift` must say "No difference detected." **Rules and per-object patterns: `docs/prisma-migrations.md`.** Never edit an applied migration; never run `prisma migrate reset` (use `npm run db:reset`).
 - **TypeScript is pinned to `~6.0`** because typescript-eslint does not yet support TypeScript 7.
 - **Prisma 7:** config in `apps/api/prisma.config.ts`; the client is generated into `apps/api/src/generated/` (git-ignored) and uses the `pg` driver adapter. Relative imports in `apps/api` end in `.js`.
 - Dependency install scripts must be approved (`allowScripts` in the root `package.json`).
@@ -75,7 +75,7 @@ Root (Windows PowerShell or any shell; Docker Desktop must be running):
 | Topic | Doc |
 |---|---|
 | Components, decisions AD-1…AD-14, security, folder structure | `docs/architecture.md` |
-| Tables, constraints, roles, Prisma raw-SQL notes | `docs/database-schema.md` |
+| Tables, constraints, roles, Prisma raw-SQL notes | `docs/database-schema.md`, `docs/prisma-migrations.md` |
 | Models, ingestion, RAG, teaching engine, diagrams, quiz, evaluation | `docs/ai-architecture.md` |
 | Mastery formula, weak topics, recommendations | `docs/student-knowledge-model.md` |
 | Endpoints, SSE, jobs, internal API, contract workflow | `docs/api-documentation.md` |

@@ -221,7 +221,10 @@ If only one laptop runs the model well, the others can use its Ollama over the *
 | `Cannot find module '../generated/prisma/client.js'` | The Prisma client wasn't generated: `npm run db:generate -w @ai-tutor/api` (it also runs automatically after `npm install`) |
 | `npm install` hangs or fails with `ECONNRESET` | Some networks block `registry.npmjs.org`. Test with `curl.exe -I https://registry.npmjs.org/`; use another network for installs |
 | `vector` type does not exist | The DB wasn't created from the `pgvector/pgvector` image, or the migration enabling the extension hasn't run |
-| Prisma proposes dropping custom indexes | **Don't apply it.** See database-schema § 9 and the pattern recorded in Phase 1 |
+| Prisma proposes dropping custom indexes | **Don't apply it.** Run `npm run db:drift` and follow `docs/prisma-migrations.md` § 3 |
+| `npm run db:migrate` seems to hang | Prisma is silently waiting for a migration name because it found an unexpected difference. Ctrl+C, then `npm run db:drift` (`docs/prisma-migrations.md` § 2) |
+| "The migration … was modified after it was applied" | An applied migration file was edited. Restore it from git (`git checkout -- <file>`); put corrections in a new migration |
+| Prisma says "This line is invalid" for a file you didn't break | PowerShell added a byte-order mark. Re-save the file as UTF-8 without BOM (VS Code: status bar → encoding) |
 | Ollama is very slow / `ollama ps` shows 100% CPU | Check GPU drivers; try the 2B model; reduce `LLM_NUM_CTX`; close other apps |
 | System freezes when the model loads | RAM exhausted: lower the WSL cap, close apps, set `RERANKER_ENABLED=false`, use mock mode while coding UI |
 | First AI start is slow | It's downloading the embedding model to `HF_HOME` (once) |
