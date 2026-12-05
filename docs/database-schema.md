@@ -203,7 +203,7 @@ Index: `(user_id)`.
 | user_id | uuid | **PK**, FK → users, cascade | Sharing the PK makes the relationship strictly 1:1 |
 | full_name | varchar(120) | NN | |
 | institution | varchar(200) | | |
-| degree_program | varchar(120) | NN | e.g. "B.Tech CSE" |
+| degree_program | varchar(120) | | e.g. "B.Tech CSE". Nullable because registration only asks for name, email and password; **required by the onboarding-completion check** (Phase 1 plan § 6.2) |
 | timezone | varchar(50) | NN, default `'Asia/Kolkata'` | IANA name. **Essential for scheduling** ("today" depends on it) |
 | explanation_language | varchar(10) | NN, default `'en'` | Language of generated text (see architecture § 13 Q4) |
 | default_explanation_level | enum `ExplanationLevel` (`BEGINNER`, `INTERMEDIATE`, `ADVANCED`) | NN, default `BEGINNER` | A **starting preference**, not a label. Each conversation can change it |

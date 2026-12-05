@@ -11,6 +11,7 @@ package-lock.json
 packages/contracts/src/generated/
 packages/contracts/*.openapi.*
 **/prisma/migrations/
+apps/api/src/generated/
 
 # Python service is formatted by Ruff
 services/

@@ -20,7 +20,12 @@
     "db:down": "docker compose down",
     "db:reset": "docker compose down -v && docker compose up -d --wait db",
     "db:logs": "docker compose logs db",
-    "db:verify": "docker compose exec -T db bash /scripts/verify-db.sh"
+    "db:verify": "docker compose exec -T db bash /scripts/verify-db.sh",
+    "setup:env": "node scripts/setup-env.mjs",
+    "dev:api": "npm run dev -w @ai-tutor/api",
+    "db:migrate": "npm run db:migrate -w @ai-tutor/api",
+    "db:seed": "npm run db:seed -w @ai-tutor/api",
+    "db:status": "npm run db:status -w @ai-tutor/api"
   },
   "devDependencies": {
     "@eslint/js": "^10.0.1",
@@ -30,5 +35,14 @@
     "prettier": "^3.10.2",
     "typescript": "~6.0.3",
     "typescript-eslint": "^8.74.0"
+  },
+  "allowScripts": {
+    "@prisma/engines@7.10.1": true,
+    "prisma@7.10.1": true,
+    "esbuild@0.28.2": true,
+    "bcrypt@6.0.0": true
+  },
+  "overrides": {
+    "effect": "3.22.6"
   }
 }

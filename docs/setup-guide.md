@@ -105,13 +105,10 @@ The embedding model (`BAAI/bge-small-en-v1.5`) is **not** pulled with Ollama. Th
 ```powershell
 git clone <repo-url> ai-tutor
 cd ai-tutor
-copy .env.example .env
-copy apps\api\.env.example apps\api\.env
-copy apps\web\.env.example apps\web\.env
-copy services\ai\.env.example services\ai\.env
+npm run setup:env        # creates .env and apps\api\.env with generated, matching passwords
 ```
 
-In the root `.env`, replace every `change-me` with a generated secret (run once per secret):
+`setup:env` never overwrites an existing `.env`. It currently creates the root and `apps/api` files; the `apps/web` and `services/ai` files are added to it in later Phase 1 steps. To make a secret by hand:
 ```powershell
 node -e "console.log(require('crypto').randomBytes(48).toString('base64url'))"
 ```
@@ -128,9 +125,11 @@ node -e "console.log(require('crypto').randomBytes(48).toString('base64url'))"
 **`apps/api/.env`**
 | Variable | Example |
 |---|---|
+| `NODE_ENV` / `LOG_LEVEL` | `development` / `info` |
 | `PORT` | `4000` |
 | `DATABASE_URL` | `postgresql://tutor_app:<pw>@localhost:5433/ai_tutor` |
 | `MIGRATION_DATABASE_URL` | `postgresql://tutor_migrator:<pw>@localhost:5433/ai_tutor` (used only by migration scripts) |
+| `TEST_DATABASE_URL` / `TEST_MIGRATION_DATABASE_URL` | Same, for the `ai_tutor_test` database (integration tests wipe it) |
 | `JWT_SECRET` | generated secret |
 | `ACCESS_TOKEN_TTL_MINUTES` / `REFRESH_TOKEN_TTL_DAYS` | `15` / `7` |
 | `WEB_ORIGIN` | `http://localhost:5173` (CORS + Origin check) |
@@ -163,15 +162,16 @@ node -e "console.log(require('crypto').randomBytes(48).toString('base64url'))"
 
 ---
 
-## 6. Run everything (planned commands)
+## 6. Run everything (✅ = works now; the rest arrives later in Phase 1)
 
 ```powershell
-npm install                              # installs apps/web, apps/api, packages/contracts (npm workspaces)
-npm run db:up                            # PostgreSQL + pgvector; first start creates roles + databases
-npm run db:verify                        # checks logins and privileges of the three roles
-npm run db:migrate                       # Prisma migrations (as tutor_migrator)
-npm run db:seed                          # demo student + sample data
-npm run dev:api                          # http://localhost:4000
+npm install                              # ✅ all workspaces; also generates the Prisma client
+npm run db:up                            # ✅ PostgreSQL + pgvector; first start creates roles + databases
+npm run db:verify                        # ✅ checks logins and privileges of the three roles
+npm run db:migrate                       # ✅ applies Prisma migrations (as tutor_migrator)
+npm run db:seed                          # ✅ demo student: demo@student.local / demo-student-2026
+npm run dev:api                          # ✅ http://localhost:4000 (auto-restarts on change)
+npm test                                 # ✅ API tests (needs the database running)
 npm run dev:web                          # http://localhost:5173
 
 cd services\ai
@@ -190,6 +190,7 @@ uv run uvicorn app.main:app --host 127.0.0.1 --port 8000 --reload
 |---|---|
 | `docker compose ps` | `db` is *healthy* |
 | `npm run db:verify` | Ends with `All database checks passed.` |
+| `npm run db:status` | `Database schema is up to date!` |
 | `curl http://localhost:4000/health` | `{"status":"ok"}` |
 | `curl http://127.0.0.1:8000/health -H "X-Internal-Token: <token>"` | `status: ok`, `mode: live` or `mock`, database `ok` |
 | Open http://localhost:5173 | Login page. Log in with the seeded demo student |
@@ -216,6 +217,9 @@ If only one laptop runs the model well, the others can use its Ollama over the *
 | Port 5433 already in use | Change `DB_PORT` in the root `.env` and the port in the `DATABASE_URL`s |
 | Roles/databases missing, or `.env` passwords changed after first start | The init script runs only on an empty volume: `npm run db:reset` (**deletes all local data**) |
 | `docker` not recognized right after installing Docker Desktop | Open a new terminal (PATH is updated only for new ones) |
+| `npm install` warns about install scripts "not yet covered by allowScripts" | npm 11 blocks dependency install scripts until approved. Approved ones are listed in the root `package.json` (`allowScripts`, exact versions). After a version bump, review the package, then `npm install-scripts approve <pkg>` and commit the change |
+| `Cannot find module '../generated/prisma/client.js'` | The Prisma client wasn't generated: `npm run db:generate -w @ai-tutor/api` (it also runs automatically after `npm install`) |
+| `npm install` hangs or fails with `ECONNRESET` | Some networks block `registry.npmjs.org`. Test with `curl.exe -I https://registry.npmjs.org/`; use another network for installs |
 | `vector` type does not exist | The DB wasn't created from the `pgvector/pgvector` image, or the migration enabling the extension hasn't run |
 | Prisma proposes dropping custom indexes | **Don't apply it.** See database-schema § 9 and the pattern recorded in Phase 1 |
 | Ollama is very slow / `ollama ps` shows 100% CPU | Check GPU drivers; try the 2B model; reduce `LLM_NUM_CTX`; close other apps |

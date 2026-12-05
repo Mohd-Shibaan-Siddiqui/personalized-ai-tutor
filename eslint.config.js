@@ -16,6 +16,7 @@ export default defineConfig(
       '**/playwright-report/**',
       '**/test-results/**',
       'packages/contracts/src/generated/**',
+      'apps/api/src/generated/**', // Prisma client (generated)
       'services/**', // Python service: linted by Ruff, not ESLint
     ],
   },

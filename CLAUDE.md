@@ -61,9 +61,15 @@ Root (Windows PowerShell or any shell; Docker Desktop must be running):
 - `npm run db:up` / `db:down` / `db:verify` / `db:logs`: database container (PostgreSQL 16 + pgvector on **localhost:5433**)
 - `npm run db:reset`: recreate the database container and volume (**deletes all local data**; reruns `infra/db/init`)
 - `npm run lint` · `npm run format` / `format:check`
+- `npm run setup:env`: create missing `.env` files with generated, matching passwords
+- `npm run db:migrate` / `db:status` / `db:seed`: Prisma migrations and demo data (`demo@student.local` / `demo-student-2026`)
+- `npm run dev:api` · `npm test` · `npm run typecheck`
+- New migration: edit `schema.prisma` → `npm run db:migrate:create -w @ai-tutor/api` → **read and edit the SQL** (hand-written section at the end) → `npm run db:migrate`
 - **TypeScript is pinned to `~6.0`** because typescript-eslint does not yet support TypeScript 7.
+- **Prisma 7:** config in `apps/api/prisma.config.ts`; the client is generated into `apps/api/src/generated/` (git-ignored) and uses the `pg` driver adapter. Relative imports in `apps/api` end in `.js`.
+- Dependency install scripts must be approved (`allowScripts` in the root `package.json`).
 
-*Still to come in Phase 1: dev, test, contracts:generate, migrate, seed. See `docs/setup-guide.md`.*
+*Still to come in Phase 1: dev:web, contracts:generate. See `docs/setup-guide.md`.*
 
 ## Where to look
 | Topic | Doc |
