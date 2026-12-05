@@ -52,7 +52,7 @@ Design approved. **No code exists yet.** Next: the Phase 1 implementation plan, 
 - Raw SQL only via parameterized `$queryRaw`, never string concatenation.
 - Secrets only in `.env` (git-ignored). Keep `.env.example` current.
 - Endpoint checklist: `docs/api-documentation.md` § 10. Definition of Done: `docs/development-roadmap.md` § 7.3.
-- **Node API structure** (`apps/api/src`): each feature is `modules/<name>/` with `*.schemas.ts` (Zod, **`z.strictObject`**), `*.service.ts` (logic + Prisma, created by a `create…Service(deps)` factory), `*.routes.ts` (HTTP only). Mount routers that need login on **`protectedApi`** in `app.ts` (it runs `authenticate()` first). Responses are built field by field with DTO functions, never by returning a Prisma row. Throw `AppError(code, message)` for expected errors.
+- **Node API structure** (`apps/api/src`): each feature is `modules/<name>/` with `*.schemas.ts` (Zod, **`z.strictObject`**), `*.service.ts` (logic + Prisma, created by a `create…Service(deps)` factory), `*.routes.ts` (HTTP only). Mount routers that need login on **`protectedApi`** in `app.ts` (it runs `authenticate()` first). Responses are built field by field with DTO functions typed by a **strict Zod response schema** (`.meta({ id })`), never by returning a Prisma row. Document every endpoint in `src/openapi/document.ts`. Throw `AppError(code, message)` for expected errors.
 - **Tests** (`apps/api`): integration tests use the `ai_tutor_test` DB via `tests/helpers.ts` (bcrypt cost 4). Add every new protected endpoint to `PROTECTED` in `tests/api/security.test.ts`.
 
 ## Repository layout and ownership
@@ -71,7 +71,9 @@ Root (Windows PowerShell or any shell; Docker Desktop must be running):
 - **Prisma 7:** config in `apps/api/prisma.config.ts`; the client is generated into `apps/api/src/generated/` (git-ignored) and uses the `pg` driver adapter. Relative imports in `apps/api` end in `.js`.
 - Dependency install scripts must be approved (`allowScripts` in the root `package.json`).
 
-*Still to come in Phase 1: dev:web, contracts:generate. See `docs/setup-guide.md`.*
+- `npm run contracts:generate` after changing any request/response schema or `apps/api/src/openapi/document.ts`; commit `packages/contracts/*`. `npm run contracts:check` (CI) fails if they're stale.
+
+*Still to come in Phase 1: dev:web. See `docs/setup-guide.md`.*
 
 ## Where to look
 | Topic | Doc |

@@ -1,27 +1,15 @@
 // What the API sends about users and profiles. Built field by field (never by spreading
-// a database row), so secrets like passwordHash can't leak by accident.
+// a database row), so secrets like passwordHash can't leak by accident. The return
+// types come from the response schemas, so code and contract can't drift apart.
 import type { StudentProfile, User } from '../../generated/prisma/client.js';
+import type { ProfileResponse } from '../profile/profile.schemas.js';
+import type { UserResponse } from './auth.schemas.js';
 
-export type UserDto = { id: string; email: string; role: User['role'] };
-
-export function toUserDto(user: User): UserDto {
+export function toUserDto(user: User): UserResponse {
   return { id: user.id, email: user.email, role: user.role };
 }
 
-export type ProfileDto = {
-  fullName: string;
-  institution: string | null;
-  degreeProgram: string | null;
-  timezone: string;
-  explanationLanguage: string;
-  defaultExplanationLevel: StudentProfile['defaultExplanationLevel'];
-  preferredSessionMinutes: number;
-  breakMinutes: number;
-  maxDailyStudyMinutes: number;
-  onboardingCompletedAt: string | null;
-};
-
-export function toProfileDto(profile: StudentProfile): ProfileDto {
+export function toProfileDto(profile: StudentProfile): ProfileResponse {
   return {
     fullName: profile.fullName,
     institution: profile.institution,

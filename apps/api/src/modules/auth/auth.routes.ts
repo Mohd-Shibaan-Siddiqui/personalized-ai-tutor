@@ -1,6 +1,7 @@
 // HTTP layer for /api/v1/auth: reads input, calls the service, sets cookies, shapes
 // responses. All logic lives in auth.service.ts.
 import { Router, type Response } from 'express';
+import type { z } from 'zod';
 import {
   clearRefreshCookie,
   readCookie,
@@ -12,7 +13,15 @@ import { requireOrigin } from '../../middleware/originCheck.js';
 import type { createRateLimiters } from '../../middleware/rateLimits.js';
 import { validateBody } from '../../middleware/validate.js';
 import { toProfileDto, toUserDto } from './auth.dto.js';
-import { loginBody, registerBody, type LoginBody, type RegisterBody } from './auth.schemas.js';
+import {
+  loginBody,
+  registerBody,
+  type accessTokenResponse,
+  type authSessionResponse,
+  type currentUserResponse,
+  type LoginBody,
+  type RegisterBody,
+} from './auth.schemas.js';
 import type { AuthService, Session } from './auth.service.js';
 
 type Deps = {
@@ -23,11 +32,12 @@ type Deps = {
 
 function sendSession(res: Response, status: number, session: Session): void {
   setRefreshCookie(res, session.refreshToken, session.refreshExpiresAt);
-  res.status(status).json({
+  const body: z.infer<typeof authSessionResponse> = {
     user: toUserDto(session.user),
     accessToken: session.accessToken,
     onboardingCompleted: Boolean(session.profile?.onboardingCompletedAt),
-  });
+  };
+  res.status(status).json(body);
 }
 
 /** Endpoints that work without an access token. */
@@ -51,7 +61,8 @@ export function publicAuthRouter({ auth, webOrigin, limiters }: Deps): Router {
     try {
       const session = await auth.refresh(readCookie(req, REFRESH_COOKIE));
       setRefreshCookie(res, session.refreshToken, session.refreshExpiresAt);
-      res.json({ accessToken: session.accessToken });
+      const body: z.infer<typeof accessTokenResponse> = { accessToken: session.accessToken };
+      res.json(body);
     } catch (error) {
       // A cookie that didn't work is useless: tell the browser to drop it.
       clearRefreshCookie(res);
@@ -73,11 +84,12 @@ export function protectedAuthRouter({ auth }: Pick<Deps, 'auth'>): Router {
   const router = Router();
   router.get('/auth/me', async (req, res) => {
     const user = await auth.getCurrentUser(currentUserId(req));
-    res.json({
+    const body: z.infer<typeof currentUserResponse> = {
       user: toUserDto(user),
       profile: user.profile ? toProfileDto(user.profile) : null,
       onboardingCompleted: Boolean(user.profile?.onboardingCompletedAt),
-    });
+    };
+    res.json(body);
   });
   return router;
 }

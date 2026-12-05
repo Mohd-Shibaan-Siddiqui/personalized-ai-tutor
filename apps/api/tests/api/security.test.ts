@@ -11,6 +11,7 @@ import {
   STRONG_PASSWORD,
 } from '../api-helpers.js';
 import { resetDatabase, testConfig } from '../helpers.js';
+import { PROTECTED } from './protected-endpoints.js';
 
 const config = testConfig();
 const prisma = createPrisma(config.databaseUrl);
@@ -18,14 +19,6 @@ const app = buildApp(config, prisma);
 
 beforeEach(() => resetDatabase(prisma));
 afterAll(() => prisma.$disconnect());
-
-/** Every endpoint that requires login. Add new ones here as they are built. */
-const PROTECTED: { method: 'get' | 'put' | 'post'; path: string }[] = [
-  { method: 'get', path: '/api/v1/auth/me' },
-  { method: 'get', path: '/api/v1/profile' },
-  { method: 'put', path: '/api/v1/profile' },
-  { method: 'post', path: '/api/v1/profile/onboarding/complete' },
-];
 
 describe('protected endpoints', () => {
   const expiredToken = async (userId: string) => {

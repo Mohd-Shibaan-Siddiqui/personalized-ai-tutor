@@ -26,7 +26,9 @@
     "db:migrate": "npm run db:migrate -w @ai-tutor/api",
     "db:seed": "npm run db:seed -w @ai-tutor/api",
     "db:status": "npm run db:status -w @ai-tutor/api",
-    "db:drift": "npm run db:drift -w @ai-tutor/api"
+    "db:drift": "npm run db:drift -w @ai-tutor/api",
+    "contracts:generate": "npm run openapi -w @ai-tutor/api && npm run generate -w @ai-tutor/contracts",
+    "contracts:check": "node scripts/check-contracts.mjs"
   },
   "devDependencies": {
     "@eslint/js": "^10.0.1",

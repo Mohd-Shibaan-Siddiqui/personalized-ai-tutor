@@ -669,8 +669,13 @@ flowchart LR
 ```
 
 - **The validation schemas are the source.** The same Zod/Pydantic definition validates requests at runtime **and** produces the OpenAPI file, so documentation and behaviour can't drift apart.
-- The generated files are **committed**. CI regenerates them and fails if the result differs from what's committed (`git diff --exit-code`).
+- The generated files are **committed**. CI runs `npm run contracts:check`, which regenerates them and fails if anything changed.
 - Tools: `@asteasolutions/zod-to-openapi`, `openapi-typescript`, `openapi-fetch` (all MIT, small, and only for type generation and typed fetch).
+- **Implemented (Phase 1 step 5):**
+  - **Response schemas are Zod too** (strict objects, next to the request schemas). DTO functions are typed with them. `apps/api/tests/api/contract.test.ts` checks every real response, errors included, against its documented schema, and checks that the document lists exactly the served endpoints.
+  - **Where endpoints are documented:** `apps/api/src/openapi/document.ts` (`registry.registerPath`). Schemas get a component name with `.meta({ id: 'Name' })`.
+  - **Output:** `packages/contracts/api.openapi.yaml` (OpenAPI 3.1) and `packages/contracts/src/generated/api.ts`. The React app imports `@ai-tutor/contracts`, with types such as `paths`, `Profile` and `ErrorBody`.
+  - **TypeScript version:** `openapi-typescript` 7 only supports TypeScript 5, so `packages/contracts` has its own TypeScript 5.9 while the apps use 6.0.
 
 ### 9.2 Working in parallel
 

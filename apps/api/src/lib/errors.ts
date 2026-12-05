@@ -1,5 +1,6 @@
 // Application errors with a stable machine-readable code (docs/api-documentation.md § 4.2).
 // Code throws AppError; the error handler turns it into the standard error body.
+import { z } from 'zod';
 
 export const ERROR_STATUS = {
   VALIDATION_FAILED: 400,
@@ -54,3 +55,26 @@ export class AppError extends Error {
 export type ErrorBody = {
   error: { code: ErrorCode; message: string; details?: ErrorDetails; requestId: string };
 };
+
+/** The same shape as a schema, for the OpenAPI document and contract tests. */
+export const errorBodySchema = z
+  .strictObject({
+    error: z.strictObject({
+      code: z
+        .enum(Object.keys(ERROR_STATUS) as [ErrorCode, ...ErrorCode[]])
+        .meta({ id: 'ErrorCode' }),
+      message: z.string().meta({ description: 'Safe to show to the user.' }),
+      details: z
+        .union([
+          z.array(z.strictObject({ path: z.string(), message: z.string() })),
+          z.record(z.string(), z.unknown()),
+        ])
+        .optional()
+        .meta({
+          description:
+            'VALIDATION_FAILED: one entry per invalid field. BUSINESS_RULE: { rule, ... }.',
+        }),
+      requestId: z.string(),
+    }),
+  })
+  .meta({ id: 'ErrorBody' });
