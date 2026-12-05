@@ -1,0 +1,34 @@
+# Development services. Phase 1: the database only (later phases add the full stack).
+# Usage: npm run db:up | db:down | db:reset | db:verify   (see docs/setup-guide.md)
+name: ai-tutor
+
+services:
+  db:
+    # PostgreSQL 16 with the pgvector extension available (docs/architecture.md AD-3).
+    image: pgvector/pgvector:pg16
+    restart: unless-stopped
+    environment:
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:?Set POSTGRES_PASSWORD in .env (copy .env.example)}
+      # Read by infra/db/init/01-roles.sh on first start, and by infra/db/scripts/verify-db.sh.
+      TUTOR_MIGRATOR_PASSWORD: ${TUTOR_MIGRATOR_PASSWORD:?Set TUTOR_MIGRATOR_PASSWORD in .env}
+      TUTOR_APP_PASSWORD: ${TUTOR_APP_PASSWORD:?Set TUTOR_APP_PASSWORD in .env}
+      TUTOR_AI_PASSWORD: ${TUTOR_AI_PASSWORD:?Set TUTOR_AI_PASSWORD in .env}
+    ports:
+      # Bound to localhost only: the database is never reachable from other machines.
+      - '127.0.0.1:${DB_PORT:-5433}:5432'
+    volumes:
+      - pgdata:/var/lib/postgresql/data
+      # Scripts in this folder run ONCE, when the data volume is first created.
+      - ./infra/db/init:/docker-entrypoint-initdb.d:ro
+      - ./infra/db/scripts:/scripts:ro
+    healthcheck:
+      # Checks over TCP on purpose: during first-start setup the server only listens on a
+      # Unix socket, so this does not report "healthy" until setup has fully finished.
+      test: ['CMD-SHELL', 'pg_isready -h 127.0.0.1 -U postgres -d ai_tutor']
+      interval: 5s
+      timeout: 3s
+      retries: 30
+      start_period: 10s
+
+volumes:
+  pgdata:

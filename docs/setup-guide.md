@@ -9,7 +9,7 @@
 
 | Process | How | Port | Who needs it |
 |---|---|---|---|
-| PostgreSQL 16 + pgvector | Docker container (`pgvector/pgvector:pg16`) | 5432 | Everyone |
+| PostgreSQL 16 + pgvector | Docker container (`pgvector/pgvector:pg16`) | **5433** on localhost (avoids a locally installed PostgreSQL on 5432) | Everyone |
 | Node API (Express) | Native, `npm` | 4000 | Everyone |
 | React app (Vite) | Native, `npm` | 5173 | Everyone |
 | Python AI service (FastAPI) | Native, `uv` virtualenv | 8000 | Everyone (in **mock mode** if no model) |
@@ -111,7 +111,7 @@ copy apps\web\.env.example apps\web\.env
 copy services\ai\.env.example services\ai\.env
 ```
 
-Generate secrets (run once per secret):
+In the root `.env`, replace every `change-me` with a generated secret (run once per secret):
 ```powershell
 node -e "console.log(require('crypto').randomBytes(48).toString('base64url'))"
 ```
@@ -122,14 +122,15 @@ node -e "console.log(require('crypto').randomBytes(48).toString('base64url'))"
 | Variable | Purpose |
 |---|---|
 | `POSTGRES_PASSWORD` | Superuser (container setup only) |
-| `TUTOR_MIGRATOR_PASSWORD` / `TUTOR_APP_PASSWORD` / `TUTOR_AI_PASSWORD` | The three roles (database-schema § 7), created by `infra/db/init` |
+| `TUTOR_MIGRATOR_PASSWORD` / `TUTOR_APP_PASSWORD` / `TUTOR_AI_PASSWORD` | The three roles (database-schema § 7), created by `infra/db/init/01-roles.sh` |
+| `DB_PORT` | `5433` (host port of the database container) |
 
 **`apps/api/.env`**
 | Variable | Example |
 |---|---|
 | `PORT` | `4000` |
-| `DATABASE_URL` | `postgresql://tutor_app:<pw>@localhost:5432/ai_tutor` |
-| `MIGRATION_DATABASE_URL` | `postgresql://tutor_migrator:<pw>@localhost:5432/ai_tutor` (used only by migration scripts) |
+| `DATABASE_URL` | `postgresql://tutor_app:<pw>@localhost:5433/ai_tutor` |
+| `MIGRATION_DATABASE_URL` | `postgresql://tutor_migrator:<pw>@localhost:5433/ai_tutor` (used only by migration scripts) |
 | `JWT_SECRET` | generated secret |
 | `ACCESS_TOKEN_TTL_MINUTES` / `REFRESH_TOKEN_TTL_DAYS` | `15` / `7` |
 | `WEB_ORIGIN` | `http://localhost:5173` (CORS + Origin check) |
@@ -142,7 +143,7 @@ node -e "console.log(require('crypto').randomBytes(48).toString('base64url'))"
 |---|---|
 | `AI_MODE` | `live` or `mock` |
 | `AI_INTERNAL_TOKEN` | same secret as above |
-| `DATABASE_URL` | `postgresql://tutor_ai:<pw>@localhost:5432/ai_tutor` (**restricted role**) |
+| `DATABASE_URL` | `postgresql://tutor_ai:<pw>@localhost:5433/ai_tutor` (**restricted role**) |
 | `STORAGE_DIR` | same folder as the API's (read-only use) |
 | `OLLAMA_BASE_URL` | `http://127.0.0.1:11434` |
 | `LLM_MODEL` | `qwen3:4b-instruct-2507-q4_K_M` |
@@ -166,7 +167,8 @@ node -e "console.log(require('crypto').randomBytes(48).toString('base64url'))"
 
 ```powershell
 npm install                              # installs apps/web, apps/api, packages/contracts (npm workspaces)
-docker compose up -d db                  # PostgreSQL + pgvector; first start creates the roles
+npm run db:up                            # PostgreSQL + pgvector; first start creates roles + databases
+npm run db:verify                        # checks logins and privileges of the three roles
 npm run db:migrate                       # Prisma migrations (as tutor_migrator)
 npm run db:seed                          # demo student + sample data
 npm run dev:api                          # http://localhost:4000
@@ -187,6 +189,7 @@ uv run uvicorn app.main:app --host 127.0.0.1 --port 8000 --reload
 | Check | Expected |
 |---|---|
 | `docker compose ps` | `db` is *healthy* |
+| `npm run db:verify` | Ends with `All database checks passed.` |
 | `curl http://localhost:4000/health` | `{"status":"ok"}` |
 | `curl http://127.0.0.1:8000/health -H "X-Internal-Token: <token>"` | `status: ok`, `mode: live` or `mock`, database `ok` |
 | Open http://localhost:5173 | Login page. Log in with the seeded demo student |
@@ -210,7 +213,9 @@ If only one laptop runs the model well, the others can use its Ollama over the *
 | Problem | Fix |
 |---|---|
 | Docker says WSL2 is missing | `wsl --install` in an admin PowerShell, restart |
-| Port 5432 already in use | A local PostgreSQL is running: stop it, or map the container to `5433:5432` and update the URLs |
+| Port 5433 already in use | Change `DB_PORT` in the root `.env` and the port in the `DATABASE_URL`s |
+| Roles/databases missing, or `.env` passwords changed after first start | The init script runs only on an empty volume: `npm run db:reset` (**deletes all local data**) |
+| `docker` not recognized right after installing Docker Desktop | Open a new terminal (PATH is updated only for new ones) |
 | `vector` type does not exist | The DB wasn't created from the `pgvector/pgvector` image, or the migration enabling the extension hasn't run |
 | Prisma proposes dropping custom indexes | **Don't apply it.** See database-schema § 9 and the pattern recorded in Phase 1 |
 | Ollama is very slow / `ollama ps` shows 100% CPU | Check GPU drivers; try the 2B model; reduce `LLM_NUM_CTX`; close other apps |

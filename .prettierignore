@@ -1,0 +1,16 @@
+# Documentation is formatted by hand (tables, diagrams); Prettier would rewrap it.
+*.md
+prompt.txt
+
+# Generated or third-party output
+node_modules/
+dist/
+build/
+coverage/
+package-lock.json
+packages/contracts/src/generated/
+packages/contracts/*.openapi.*
+**/prisma/migrations/
+
+# Python service is formatted by Ruff
+services/

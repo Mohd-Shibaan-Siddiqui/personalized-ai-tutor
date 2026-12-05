@@ -95,3 +95,4 @@
 |---|---|
 | 2026-12-05 | Design phase complete; all recommendations accepted; status file created |
 | 2026-12-05 | Phase 1 plan approved. Week 0 on the lead laptop: installed uv 0.13.13, Ollama 0.40.21, Docker Desktop 4.101.0, WSL2 engine; `.wslconfig` memory cap 3 GB; Ollama env vars set; local git repo initialized (`main`, no commits yet). **Pending:** Windows restart, Docker first start, model pulls, GitHub remote |
+| 2026-12-06 | Phase 1 step 1 done (branch `feature/phase1-foundation`): monorepo root, ESLint/Prettier/TypeScript 6.0 tooling, Docker Postgres 16 + pgvector 0.8.7 on port 5433, three DB roles + `ai_tutor`/`ai_tutor_test` databases, `db:verify` checks (incl. negative test). All three bake-off models pulled. Note: npmjs.org was blocked on the lead laptop's wired network; installs worked on another network |

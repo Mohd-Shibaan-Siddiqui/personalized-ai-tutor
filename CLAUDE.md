@@ -57,7 +57,13 @@ Design approved. **No code exists yet.** Next: the Phase 1 implementation plan, 
 `apps/web` (Member 1) · `apps/api` (Member 2) · `services/ai` (Member 3) · `packages/contracts` (shared; the other side reviews) · `docs/` (all) · `infra/db/init` (DB roles). Member assignment: pending (roadmap D23).
 
 ## Commands
-*To be filled in during Phase 1 (dev, test, lint, contracts:generate, migrate, seed). See `docs/setup-guide.md`.*
+Root (Windows PowerShell or any shell; Docker Desktop must be running):
+- `npm run db:up` / `db:down` / `db:verify` / `db:logs`: database container (PostgreSQL 16 + pgvector on **localhost:5433**)
+- `npm run db:reset`: recreate the database container and volume (**deletes all local data**; reruns `infra/db/init`)
+- `npm run lint` · `npm run format` / `format:check`
+- **TypeScript is pinned to `~6.0`** because typescript-eslint does not yet support TypeScript 7.
+
+*Still to come in Phase 1: dev, test, contracts:generate, migrate, seed. See `docs/setup-guide.md`.*
 
 ## Where to look
 | Topic | Doc |
