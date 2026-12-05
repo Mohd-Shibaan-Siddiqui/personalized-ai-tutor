@@ -1,0 +1,18 @@
+# Normalize line endings: LF in the repository and in working copies.
+* text=auto eol=lf
+
+# Shell scripts run inside Linux containers (e.g. infra/db/init/*.sh) MUST stay LF.
+*.sh text eol=lf
+
+# Windows-only scripts keep CRLF.
+*.ps1 text eol=crlf
+*.bat text eol=crlf
+*.cmd text eol=crlf
+
+# Binary files
+*.png binary
+*.jpg binary
+*.jpeg binary
+*.pdf binary
+*.pptx binary
+*.ico binary

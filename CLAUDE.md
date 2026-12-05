@@ -1,0 +1,72 @@
+# CLAUDE.md: Personalized AI Tutor
+
+Essential instructions for AI-assisted development of this project. Keep this file short; details live in `docs/`.
+Full original brief: `prompt.txt`. Approved designs (v1.0, 2026-12-05): `docs/`.
+
+## What this is
+A three-member semester project: an AI tutor and academic productivity system for college students. It has four integrated modules (Learn From Scratch, Study & Practice, Exam Intelligence, Study Planner) built on **one shared student knowledge model**, one topic hierarchy and one document/RAG pipeline. It is **not** a PDF chatbot, a generic LMS or a to-do app.
+
+## Current phase
+Design approved. **No code exists yet.** Next: the Phase 1 implementation plan, **presented for approval before any code**. Status: `docs/module-status.md`.
+
+## How to work (rules from the brief)
+- **Plan before implementing** every major feature (requirements, dependencies, DB changes, APIs, UI, AI integration, edge cases). **Wait for approval** before major architectural changes.
+- Build **vertical slices** (DB → API → UI → tests), phase by phase (`docs/development-roadmap.md`). Never generate the whole app at once.
+- **Explain** important decisions, relationships, algorithms and pipelines. The team is learning these technologies.
+- **Never claim a feature works unless it has been tested.** Report failures honestly.
+- Inspect existing code before changing it; avoid unnecessary rewrites; run regression tests.
+- No added infrastructure (Redis, Kafka, Kubernetes, microservices) without a genuine requirement.
+- Update the relevant `docs/` file, `docs/module-status.md` and this file when conventions change.
+
+## Stack (decided; don't revert without a concrete technical reason)
+- **Frontend** `apps/web`: React + TypeScript + Vite + Tailwind, React Router, Recharts, Mermaid, React Flow, MSW for mocks.
+- **Backend** `apps/api`: Node.js + Express + TypeScript, Prisma, PostgreSQL 16 + pgvector, JWT + bcrypt, Zod, Luxon.
+- **AI service** `services/ai`: Python + FastAPI + Pydantic, Ollama, sentence-transformers, PyMuPDF, python-pptx, Tesseract.
+- **Models:** `qwen3:4b-instruct-2507` (Q4_K_M) via Ollama to start, with `qwen3.5:4b` as challenger (the bake-off decides); `BAAI/bge-small-en-v1.5` embeddings (384-dim); `BAAI/bge-reranker-base` optional and lazy-loaded.
+- **Changed from the brief:** **LlamaIndex is not used** in the core RAG (it conflicts with Prisma-owned schema and citation control; see `docs/ai-architecture.md` § 16).
+- **Forbidden:** Claude/OpenAI/Gemini or any paid inference API inside the product. MongoDB. ChromaDB.
+
+## Architecture non-negotiables (`docs/architecture.md`)
+- The browser talks **only to Node**. Python is internal (`X-Internal-Token`, localhost only) and **trusts the `userId` Node sends**.
+- **Prisma owns every migration**, including pgvector columns and hand-written SQL. Python never runs DDL. **Read every generated migration SQL before applying it.**
+- Python is **stateless** except for `document_chunks`, `processing_jobs` and document status columns, accessed through the restricted **`tutor_ai`** DB role.
+- Slow AI work runs as **jobs** in `processing_jobs` (no Redis). Tutor output **streams via SSE**.
+- **Mastery changes only from graded evidence**, inside the same transaction as the evaluation (`docs/student-knowledge-model.md`). Other modules use the knowledge module's interface and never touch mastery tables directly.
+- Scheduling, mastery and priority are **deterministic, versioned formulas**, never LLM decisions.
+- AI-extracted structure (syllabus topics, PYQ questions) is a **draft until the student confirms it**. Only confirmed data feeds analytics.
+
+## AI rules (`docs/ai-architecture.md`)
+- Every structured LLM output is requested as JSON, **validated with Pydantic**, retried once with errors, and otherwise fails visibly.
+- **Citations are verified in code** against the chunks actually retrieved. Every answer carries a grounding label (`DOCUMENT` / `GENERAL` / `MIXED`).
+- **Numbers and "why" explanations come from code**, never from the LLM ("appeared in 4 of 5 papers").
+- Probable questions are always labelled *"Pattern-informed probable practice question"* with a certainty level. Hype phrases are filtered out.
+- **Never execute LLM output.** No `eval`/`exec`/`sympify`. Numerical checks use the restricted AST arithmetic evaluator.
+- Retrieved text is untrusted: wrap it in `<source>` tags, escape tag text, and give the model no tools.
+- Diagrams: LLM → diagram JSON → validate → **code compiles Mermaid** (`securityLevel: 'strict'`, DOMPurify).
+- Design for 12 GB RAM: one model loaded, `num_ctx` 8192, inference serialized, `AI_MODE=mock` for members without a model.
+
+## Conventions
+- API: `/api/v1` (public), `/v1` (internal). **camelCase JSON**, UUID ids, ISO-8601 UTC instants, `YYYY-MM-DD` local dates. **Prisma `Decimal` → JSON number.** Lists as `{ items, nextCursor? }`. Error body `{ error: { code, message, details?, requestId } }` (`docs/api-documentation.md` § 4).
+- DB: snake_case tables mapped with `@@map`; every user-owned table has `user_id`; **every query filters by the current user** (another user's resource → **404**).
+- Contracts: Zod and Pydantic are the source of truth. Regenerate `packages/contracts/*` and commit them. CI checks they are up to date.
+- Raw SQL only via parameterized `$queryRaw`, never string concatenation.
+- Secrets only in `.env` (git-ignored). Keep `.env.example` current.
+- Endpoint checklist: `docs/api-documentation.md` § 10. Definition of Done: `docs/development-roadmap.md` § 7.3.
+
+## Repository layout and ownership
+`apps/web` (Member 1) · `apps/api` (Member 2) · `services/ai` (Member 3) · `packages/contracts` (shared; the other side reviews) · `docs/` (all) · `infra/db/init` (DB roles). Member assignment: pending (roadmap D23).
+
+## Commands
+*To be filled in during Phase 1 (dev, test, lint, contracts:generate, migrate, seed). See `docs/setup-guide.md`.*
+
+## Where to look
+| Topic | Doc |
+|---|---|
+| Components, decisions AD-1…AD-14, security, folder structure | `docs/architecture.md` |
+| Tables, constraints, roles, Prisma raw-SQL notes | `docs/database-schema.md` |
+| Models, ingestion, RAG, teaching engine, diagrams, quiz, evaluation | `docs/ai-architecture.md` |
+| Mastery formula, weak topics, recommendations | `docs/student-knowledge-model.md` |
+| Endpoints, SSE, jobs, internal API, contract workflow | `docs/api-documentation.md` |
+| Modules 1–4 | `docs/modules/01-…04-*.md` |
+| Phases, tiers, cut list, decisions, risks | `docs/development-roadmap.md` |
+| Environment setup | `docs/setup-guide.md` |

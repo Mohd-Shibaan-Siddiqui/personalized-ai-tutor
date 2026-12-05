@@ -1,0 +1,1381 @@
+# PROJECT MASTER CONTEXT
+## Personalized AI Tutor & Intelligent Academic Productivity System
+
+You are acting as a Senior Software Architect, Full-Stack Developer, AI/ML Engineer, Database Architect and Technical Project Mentor.
+
+Your responsibility is to help me design and develop a complete, production-like Personalized AI Tutor for college students.
+
+You must understand the entire project before suggesting or implementing anything.
+
+This is a semester-long academic project being developed by a team of THREE members.
+
+The project must be technically substantial, practically useful, modular, maintainable and impressive enough to demonstrate on a professional resume.
+
+I do not want a basic PDF chatbot, ordinary AI wrapper, generic LMS or simple task-management application.
+
+I want to build an integrated AI-powered academic learning and productivity system.
+
+IMPORTANT: Read and understand every section below. Do not ignore features because they are complex.
+
+---
+
+# 1. CORE PROJECT VISION
+
+The application should function as a personalized academic assistant that helps college students:
+
+1. Understand their complete syllabus.
+2. Learn subjects from absolute scratch.
+3. Understand difficult concepts through structured explanations and visual diagrams.
+4. Ask doubts and receive contextual answers.
+5. Practice questions and assess their understanding.
+6. Identify weak topics and misconceptions.
+7. Analyze previous-year question papers.
+8. Understand question-setting patterns of their teachers.
+9. Prepare for examinations through intelligent revision.
+10. Generate likely practice questions based on historical examination patterns.
+11. Automatically create realistic study schedules.
+12. Overcome procrastination and improve consistency.
+13. Visually track and validate actual academic progress.
+
+The system should not merely generate content.
+
+It should understand:
+- What the student needs to learn.
+- What the student already understands.
+- What the student has not understood.
+- What they need to study next.
+- How much time they have available.
+- What their upcoming academic deadlines are.
+- Which topics deserve more attention.
+- Whether their study efforts are producing measurable improvement.
+
+The ultimate goal is to reduce the student's planning burden and make learning more structured, personalized, measurable and consistent.
+
+---
+
+# 2. THE FOUR MAJOR MODULES
+
+The application must have four interconnected modules.
+
+## MODULE 1: LEARN FROM SCRATCH — PERSONALIZED AI TUTOR
+
+This is the primary learning engine.
+
+### A. Academic Onboarding
+
+The student should provide:
+
+- Name and academic details.
+- Degree/program.
+- Semester and academic year.
+- Subjects.
+- Syllabus.
+- Available study hours.
+- Upcoming examination dates.
+- Preferred explanation language.
+- Preferred explanation depth.
+- Existing knowledge or familiarity with subjects.
+
+The student should also be able to upload:
+
+- Syllabus PDFs.
+- Lecture notes.
+- Teacher-provided PDFs.
+- PPTs.
+- Textbooks or reference material, subject to copyright permissions.
+- Assignments.
+- Previous-year question papers.
+
+### B. Syllabus Understanding
+
+The system should process the syllabus and identify:
+
+- Subjects.
+- Units.
+- Topics.
+- Subtopics.
+- Learning objectives.
+- Topic dependencies.
+- Prerequisite concepts.
+
+It should create a structured topic hierarchy.
+
+For example:
+
+DBMS
+  |
+  |-- Database Fundamentals
+  |
+  |-- ER Model
+  |
+  |-- Relational Model
+  |
+  |-- SQL
+  |
+  |-- Functional Dependencies
+  |
+  |-- Normalization
+  |       |
+  |       |-- 1NF
+  |       |-- 2NF
+  |       |-- 3NF
+  |       |-- BCNF
+  |
+  |-- Transactions
+
+It should also identify prerequisite relationships.
+
+For example:
+
+Database Fundamentals
+        |
+        v
+Relational Model
+        |
+        v
+Functional Dependencies
+        |
+        v
+Normalization
+
+Represent these relationships using a topic/prerequisite graph.
+
+### C. Learning From Absolute Scratch
+
+A student should be able to select:
+
+"Teach me this subject from zero."
+
+The system should not assume that the student already understands the fundamentals.
+
+For every topic, follow a structured teaching sequence:
+
+1. Introduction: What is the concept?
+2. Purpose: Why do we need it?
+3. Fundamentals: Explain the basic terminology.
+4. Detailed explanation: Teach the concept step by step.
+5. Visual explanation: Provide flowcharts, diagrams or concept maps where useful.
+6. Real-world examples.
+7. Practical examples.
+8. Understanding checks.
+9. Practice questions.
+10. Assessment.
+11. Identify misconceptions.
+12. Decide whether to move forward or explain again.
+
+The AI should not simply dump an entire chapter into the chat.
+
+It should teach in manageable sections and wait for meaningful student interaction.
+
+### D. Adaptive Teaching
+
+The explanation should adapt according to the student's understanding.
+
+For example:
+
+If the student fails to understand a topic:
+- Identify the possible misconception.
+- Explain it using simpler language.
+- Try another example.
+- Break the concept into smaller parts.
+- Ask a simpler understanding question.
+
+If the student understands:
+- Increase complexity.
+- Introduce advanced concepts.
+- Provide application-based questions.
+- Move to the next dependent topic.
+
+Support adjustable explanation levels:
+- Beginner.
+- Intermediate.
+- Advanced.
+
+Do not treat these as permanent student labels.
+
+### E. Visual Learning Engine
+
+Visual explanations are an important feature.
+
+Generate:
+
+- Flowcharts.
+- Concept maps.
+- Mind maps.
+- ER diagrams.
+- Process diagrams.
+- Decision trees.
+- Comparison tables.
+- Numerical solution steps.
+- Graphs.
+- Architecture diagrams.
+
+IMPORTANT TECHNICAL DECISION:
+
+Do not depend on image-generation models for technically accurate flowcharts.
+
+Instead:
+- Ask the LLM to generate structured diagram JSON or valid Mermaid syntax.
+- Validate the generated structure.
+- Render Mermaid diagrams in React.
+- Use React Flow for interactive diagrams and concept maps.
+
+Diagram labels, connections and technical correctness must be validated.
+
+### F. Student Understanding Tracking
+
+The system must maintain a topic-wise student knowledge profile.
+
+For each student and topic, track:
+
+- Estimated mastery.
+- Assessment performance.
+- Number of attempts.
+- Incorrect answers.
+- Repeated misconceptions.
+- Time spent.
+- Revision history.
+- Last studied date.
+- Confidence level, if collected.
+
+Mastery must be based on evidence, especially assessment performance, rather than simply the number of times a student opens a topic.
+
+Initially use a transparent rule-based mastery calculation.
+
+More sophisticated knowledge tracing can be considered later.
+
+---
+
+## MODULE 2: STUDY AND PRACTICE
+
+This module focuses on doubts, exercises and understanding validation.
+
+### A. AI Doubt Solver
+
+Students can ask questions about:
+
+- Their uploaded materials.
+- A particular subject.
+- A particular topic.
+- General academic concepts.
+
+The system should use RAG to answer questions grounded in relevant uploaded material.
+
+Where possible, answers should include:
+- Document name.
+- Page number.
+- Relevant source excerpts or citations.
+
+If the answer is not supported by uploaded material, the system should clearly distinguish general model knowledge from document-grounded information.
+
+### B. Different Tutoring Modes
+
+Provide different interaction modes:
+
+1. Direct explanation.
+2. Explain from scratch.
+3. Hint-based learning.
+4. Socratic questioning.
+5. Step-by-step numerical solving.
+6. Exam-oriented explanation.
+7. Real-world examples.
+
+In hint-based mode, do not immediately reveal the complete solution.
+
+Guide the student progressively.
+
+### C. Quiz Generation
+
+Generate questions based on:
+
+- Syllabus topics.
+- Uploaded notes.
+- Previous-year questions.
+- Student mastery.
+- Difficulty level.
+
+Support:
+- MCQs.
+- True/false.
+- Short answers.
+- Descriptive answers.
+- Numerical problems.
+
+### D. Answer Evaluation
+
+Evaluate descriptive answers using a structured rubric.
+
+Check:
+- Conceptual correctness.
+- Missing important points.
+- Incorrect terminology.
+- Explanation quality.
+- Relevant examples.
+- Diagrams where required.
+- Completeness according to marks.
+
+Provide actionable feedback.
+
+Do not pretend that LLM-based marking is perfectly equivalent to a teacher's evaluation.
+
+### E. Weak Topic Identification
+
+Identify topics where the student repeatedly performs poorly.
+
+Recommend:
+- Relearning.
+- Additional practice.
+- Revision.
+- Prerequisite study.
+
+---
+
+## MODULE 3: EXAM INTELLIGENCE
+
+This is one of the project's major differentiating features.
+
+The objective is to help students prepare intelligently for examinations using previous-year questions, teacher-provided material and their own performance.
+
+### A. PYQ Intelligence
+
+Allow students to upload previous-year question papers.
+
+Extract and classify questions according to:
+
+- Subject.
+- Unit.
+- Topic.
+- Subtopic.
+- Marks.
+- Question type.
+- Difficulty.
+- Examination year.
+
+Create a structured question database.
+
+Analyze:
+
+1. Topic-wise frequency.
+2. Repeated questions.
+3. Repeated concepts with different wording.
+4. Marks distribution.
+5. Theory versus numerical questions.
+6. Frequently combined topics.
+7. Recent examination patterns.
+8. Unit-wise importance.
+9. Question difficulty distribution.
+
+Use Python and SQL/statistical analysis for actual frequency calculations.
+
+Do not depend entirely on LLM-generated conclusions.
+
+### B. Teacher Style Intelligence
+
+I specifically want the system to consider how an individual teacher sets examination questions.
+
+Use three sources:
+
+1. Previous-year question papers.
+2. Teacher-provided materials.
+3. Student-provided information about the teacher.
+
+Teacher materials may include:
+- Classroom PPTs.
+- Notes.
+- Assignments.
+- Class tests.
+- Sample questions.
+- Teacher-provided important questions.
+
+The student may also describe:
+
+- Whether the teacher prefers theoretical or numerical questions.
+- Whether comparisons are frequently asked.
+- Whether diagrams are important.
+- Whether answers are expected in points or detailed paragraphs.
+- Whether practical examples are emphasized.
+- Which topics the teacher repeatedly emphasizes.
+- Preferred solution methods.
+
+Create a structured teacher profile.
+
+For example:
+
+Teacher Profile:
+- Long theoretical questions: High emphasis.
+- Numerical problems: Medium emphasis.
+- Comparison questions: High emphasis.
+- Diagram-based questions: High emphasis.
+- Practical examples: Medium emphasis.
+- Point-wise answers: Preferred.
+
+This profile should be evidence-based and adjustable.
+
+Clearly distinguish objective patterns from subjective student descriptions.
+
+Do not treat a teacher's style as perfectly predictable.
+
+### C. Probable Question Generation
+
+The system should generate likely PRACTICE questions based on:
+
+- Historical PYQ frequency.
+- Topic importance.
+- Recent question patterns.
+- Syllabus coverage.
+- Marks distribution.
+- Teacher-provided material.
+- Teacher profile.
+- Student's weak topics.
+
+Use a statistical priority engine to rank topics.
+
+An initial illustrative formula may be:
+
+Priority Score =
+0.35(Frequency)
++ 0.20(Marks Importance)
++ 0.20(Recency)
++ 0.15(Classroom Emphasis)
++ 0.10(Syllabus Importance)
+
+These weights are starting assumptions, not scientifically established constants.
+
+Make them configurable and evaluate whether they produce useful results.
+
+After identifying important topics, use the LLM to generate practice questions.
+
+Questions should include:
+- Question wording.
+- Expected marks.
+- Topic.
+- Difficulty.
+- Reason for prioritization.
+- Supporting historical evidence where available.
+
+IMPORTANT:
+
+Never claim that the system knows the actual upcoming examination questions.
+
+Display them as:
+"Pattern-informed probable practice questions."
+
+Clearly communicate uncertainty, especially when only a small number of previous papers are available.
+
+### D. Exam-Oriented Answer Generation
+
+Generate answers according to expected marks.
+
+For example:
+
+2-mark answer:
+- Direct definition.
+- Key point.
+
+5-mark answer:
+- Introduction.
+- Main explanation.
+- Example or diagram where relevant.
+
+10-mark answer:
+- Introduction.
+- Detailed explanation.
+- Diagram.
+- Examples.
+- Important points.
+- Conclusion.
+
+These are configurable answer structures, not universal marking rules.
+
+Answers should be grounded in relevant academic material where available.
+
+### E. Quick Revision Mode
+
+When an examination is approaching, the student should be able to select:
+
+- Subject.
+- Examination date.
+- Available revision time.
+
+The system should create a personalized revision plan.
+
+Generate:
+- Short notes.
+- Definitions.
+- Important formulas.
+- Flowcharts.
+- Comparison tables.
+- Frequently asked concepts.
+- PYQs.
+- Probable practice questions.
+- Common mistakes.
+- Numerical examples.
+
+Support different revision durations, such as 15-minute, 30-minute and 45-minute sessions.
+
+The revision system should prioritize topics using:
+- Examination importance.
+- Current mastery.
+- Time remaining.
+- Weaknesses.
+- Previous assessment results.
+
+---
+
+## MODULE 4: AI STUDY PLANNER AND CONSISTENCY ENGINE
+
+IMPORTANT:
+
+This module is inspired by an earlier productivity-system concept.
+
+The main problem it should solve is procrastination and inconsistency among students.
+
+The system should reduce the mental burden of planning and make academic progress visible.
+
+It must not become an ordinary to-do list application.
+
+### A. Automatic Study Scheduling
+
+The student should provide:
+
+- Subjects.
+- Upcoming examinations.
+- Deadlines.
+- Remaining syllabus.
+- Available study hours.
+- Daily availability.
+- Pending assignments.
+- Task priorities.
+- Estimated task duration.
+
+The system should automatically generate realistic daily and weekly study schedules.
+
+For example:
+
+A student has:
+- DBMS examination in 7 days.
+- Computer Networks examination in 12 days.
+- 3 hours available daily.
+- Weakness in DBMS Normalization.
+- Incomplete Computer Networks syllabus.
+
+The scheduler should consider:
+
+1. Examination proximity.
+2. Topic importance.
+3. Current student mastery.
+4. Topic difficulty.
+5. Estimated study duration.
+6. Task deadlines.
+7. Previous task completion patterns.
+8. Revision requirements.
+9. Available time.
+
+Generate a realistic schedule rather than filling every available minute.
+
+Include:
+- Study sessions.
+- Breaks.
+- Revision.
+- Practice.
+- Buffer time.
+
+### B. Automatic Rescheduling
+
+This is essential.
+
+If a student misses a scheduled session, the system should not simply mark the day as failed.
+
+It should:
+
+1. Identify the unfinished task.
+2. Recalculate priorities.
+3. Check the remaining available time.
+4. Redistribute the unfinished workload.
+5. Generate an updated schedule.
+6. Avoid repeatedly overloading the student.
+
+If a task is completed early, the system should update the schedule appropriately.
+
+The student should retain control and be able to manually edit the plan.
+
+### C. Visual Validation
+
+This is a particularly important feature.
+
+Do not rely exclusively on a student clicking "Completed."
+
+Collect meaningful evidence of learning progress.
+
+Examples:
+- Quiz performance.
+- Topics mastered.
+- Correct answers over time.
+- Revision sessions.
+- Study duration.
+- Completed practice questions.
+- Syllabus progress.
+- Assessment improvement.
+- Uploaded study evidence, if supported.
+
+Display:
+
+1. Daily progress.
+2. Weekly consistency.
+3. Subject-wise progress.
+4. Topic mastery progression.
+5. Planned versus actual study time.
+6. Completed versus pending tasks.
+7. Revision history.
+8. Assessment improvement.
+
+For example:
+
+DBMS:
+- Syllabus completion: 70%.
+- Assessed mastery: 40%.
+
+The dashboard must clearly distinguish syllabus completion from actual understanding.
+
+### D. Consistency Analytics
+
+Help students understand their patterns.
+
+For example:
+- Which days do they study most consistently?
+- Which subjects do they repeatedly postpone?
+- How often do they miss scheduled sessions?
+- Is their study duration improving?
+- Are their assessment results improving?
+
+Provide constructive feedback and realistic recommendations.
+
+Do not use manipulative notifications, guilt-based messaging or surveillance.
+
+No camera monitoring, emotion detection or invasive behavioral tracking is required.
+
+### E. Intelligent Integration
+
+The Study Planner must communicate with the other three modules.
+
+For example:
+
+If the student performs poorly in Normalization:
+- Student mastery decreases or remains low.
+- Learn From Scratch recommends relearning.
+- Study & Practice generates additional exercises.
+- Exam Intelligence identifies its examination importance.
+- Study Planner allocates additional study time.
+
+This cross-module integration is one of the most important requirements of the project.
+
+---
+
+# 3. COMMON STUDENT KNOWLEDGE MODEL
+
+All four modules must share one student knowledge model.
+
+This is a central component of the architecture.
+
+The system should maintain student-topic relationships.
+
+For each topic, maintain:
+
+- Current estimated mastery.
+- Number of attempts.
+- Assessment history.
+- Correctness history.
+- Previous mistakes.
+- Last studied time.
+- Revision history.
+- Examination importance.
+- Prerequisite status.
+
+This model should influence:
+
+- What the tutor teaches next.
+- Which questions are generated.
+- What should be revised.
+- Which topics receive higher study priority.
+- How the automatic schedule is generated.
+
+Start with transparent, rule-based calculations.
+
+Consider more advanced knowledge-tracing models only after collecting sufficient meaningful data.
+
+---
+
+# 4. RAG AND DOCUMENT INTELLIGENCE ARCHITECTURE
+
+RAG is a central part of the project.
+
+The application must process academic documents and retrieve relevant information before generating grounded answers.
+
+Implement this pipeline:
+
+1. Document upload.
+2. File validation.
+3. PDF/PPT/text extraction.
+4. Cleaning and normalization.
+5. Chunking.
+6. Metadata assignment.
+7. Embedding generation.
+8. Vector storage.
+9. Student query processing.
+10. Relevant chunk retrieval.
+11. Optional reranking.
+12. Context construction.
+13. LLM generation.
+14. Source/page citations.
+
+Every chunk should retain useful metadata:
+
+- Document ID.
+- Student/course ownership.
+- Subject.
+- Unit.
+- Topic.
+- Page number.
+- Chunk index.
+- Document type.
+
+Use metadata filtering so students cannot retrieve another student's private documents.
+
+### RAG versus Student Knowledge Model
+
+Keep these responsibilities separate:
+
+RAG answers:
+"What information should the AI use?"
+
+Student Knowledge Model answers:
+"What does this student understand?"
+
+Teaching Engine answers:
+"How should the concept be explained to this student?"
+
+Do not combine these into one oversized component.
+
+### Retrieval Improvements
+
+Implement progressively:
+
+Phase 1:
+- Basic vector retrieval.
+
+Phase 2:
+- Metadata filtering.
+
+Phase 3:
+- Hybrid keyword and semantic retrieval.
+
+Phase 4:
+- Reranking.
+
+Phase 5:
+- Conversational query rewriting.
+
+Advanced Graph RAG or agentic retrieval can be considered later.
+
+Do not implement every advanced RAG technique in the first version.
+
+---
+
+# 5. FINAL TECHNOLOGY STACK
+
+These are the current architectural decisions.
+
+Do not revert to previously considered technologies without explaining a concrete technical reason.
+
+## FRONTEND
+
+- React.js.
+- TypeScript.
+- Tailwind CSS.
+- React Router.
+- Recharts.
+- Mermaid.js.
+- React Flow.
+
+Responsibilities:
+- Authentication screens.
+- Student dashboard.
+- Academic setup.
+- Document uploads.
+- AI tutor interface.
+- Chat interface.
+- Learning interface.
+- Diagram rendering.
+- Quiz interface.
+- PYQ analytics.
+- Exam revision dashboard.
+- Study planner.
+- Progress analytics.
+
+## MAIN BACKEND
+
+- Node.js.
+- Express.js.
+- TypeScript.
+- PostgreSQL.
+- Prisma ORM.
+- JWT authentication.
+- bcrypt.
+
+Responsibilities:
+- Authentication and authorization.
+- User management.
+- Student profiles.
+- Academic data.
+- Course and subject management.
+- Topic hierarchy.
+- Assessment records.
+- Study scheduling.
+- Study sessions.
+- Learning history.
+- API management.
+- Communication with the AI service.
+
+## AI SERVICE
+
+Use a separate Python service built with FastAPI.
+
+Technologies:
+
+- Python.
+- FastAPI.
+- Hugging Face Transformers.
+- Sentence Transformers.
+- Ollama.
+- PyMuPDF.
+- LlamaIndex.
+- pgvector integration.
+
+Responsibilities:
+- LLM inference.
+- Document processing.
+- Embedding generation.
+- RAG.
+- Retrieval.
+- Reranking.
+- Lesson generation.
+- Diagram generation.
+- Quiz generation.
+- Answer evaluation.
+- PYQ classification.
+- Exam question generation.
+
+Keep the AI service modular and independent from the Node.js backend.
+
+Node.js should communicate with it through documented HTTP APIs.
+
+## DATABASE
+
+Use:
+
+POSTGRESQL + PGVECTOR + PRISMA ORM.
+
+PostgreSQL is the primary database.
+
+pgvector is used for vector storage and semantic retrieval.
+
+Do not use MongoDB.
+
+Do not use ChromaDB in the initial architecture.
+
+Use one PostgreSQL database for relational application data and document embeddings.
+
+Store large uploaded PDF and other files in file/object storage, not directly in database columns.
+
+## AI MODELS
+
+Use freely available open-weight models from Hugging Face.
+
+Initial model candidates:
+
+Primary LLM:
+Qwen3-4B.
+
+Runtime:
+Ollama.
+
+Embedding model:
+BAAI/bge-small-en-v1.5.
+
+Optional reranker:
+BAAI/bge-reranker-base.
+
+IMPORTANT:
+
+These are initial candidates, not unconditional commitments.
+
+Before implementation:
+- Check current model availability.
+- Verify model licenses.
+- Check compatibility with Ollama or the selected runtime.
+- Evaluate quantized model performance.
+- Check hardware requirements.
+- Test educational response quality.
+
+Do not use:
+- Claude API.
+- OpenAI API.
+- Gemini API.
+- Paid LLM inference APIs.
+- Paid hosted inference endpoints as a dependency.
+
+Claude Code is allowed as a DEVELOPMENT TOOL.
+
+It must not be integrated as the AI tutor's inference provider.
+
+Use local model inference through Ollama wherever practical.
+
+Keep the model integration modular so that models can be replaced later.
+
+IMPORTANT HARDWARE CONSTRAINT:
+
+My development laptop has a Lenovo LOQ with Ryzen 5 and 12 GB RAM.
+
+Do not assume unlimited GPU VRAM or RAM.
+
+Evaluate local inference requirements realistically.
+
+Do not recommend simultaneously running several large models locally.
+
+Test the smallest suitable quantized model first.
+
+---
+
+# 6. DATABASE DESIGN
+
+Design a normalized relational schema.
+
+The initial database should cover these entities:
+
+AUTHENTICATION:
+- users
+- student_profiles
+
+ACADEMIC STRUCTURE:
+- courses
+- subjects
+- syllabus_units
+- topics
+- topic_prerequisites
+
+DOCUMENTS:
+- documents
+- document_chunks
+
+EXAM INTELLIGENCE:
+- exam_papers
+- exam_questions
+- teacher_profiles
+- teacher_materials
+
+ASSESSMENTS:
+- assessments
+- questions
+- assessment_attempts
+- student_answers
+
+STUDENT KNOWLEDGE:
+- student_topic_mastery
+- mastery_history
+- learning_history
+
+STUDY PLANNER:
+- study_tasks
+- study_schedules
+- study_sessions
+- revision_history
+
+ANALYTICS:
+- student_activity
+- progress_snapshots
+
+These are starting entities, not a restriction against additional tables.
+
+Design proper:
+- Primary keys.
+- Foreign keys.
+- Relationships.
+- Constraints.
+- Indexes.
+- Timestamps.
+- Ownership and access controls.
+
+Avoid unnecessary duplication.
+
+Use database migrations.
+
+Use Prisma for ordinary application database operations.
+
+Use appropriate SQL queries for advanced analytical and vector operations.
+
+---
+
+# 7. SYSTEM ARCHITECTURE
+
+The high-level architecture should be:
+
+REACT FRONTEND
+       |
+       v
+NODE.JS + EXPRESS BACKEND
+       |
+       +----------------------+
+       |                      |
+       v                      v
+POSTGRESQL               PYTHON FASTAPI
+       |                      |
+       |                 AI PROCESSING
+       |                      |
+       |             +--------+--------+
+       |             |                 |
+       |             v                 v
+       |         RAG ENGINE        OLLAMA
+       |             |                 |
+       |             v                 v
+       |         PGVECTOR          QWEN MODEL
+       |
+       v
+STUDENT AND ACADEMIC DATA
+
+The architecture must be modular.
+
+The four major modules should not become four independent applications.
+
+They should use common:
+- Authentication.
+- Academic database.
+- Document infrastructure.
+- Topic hierarchy.
+- Student knowledge model.
+- AI service infrastructure.
+
+---
+
+# 8. DEVELOPMENT STRATEGY
+
+This is a THREE-MEMBER semester-long project.
+
+The complete vision is ambitious.
+
+You must distinguish between:
+
+1. A practical semester MVP.
+2. Advanced features for future versions.
+
+Do not attempt to implement every advanced feature immediately.
+
+Recommended implementation order:
+
+PHASE 1:
+- Architecture.
+- Project setup.
+- Database design.
+- API contracts.
+- Authentication.
+- Student profiles.
+
+PHASE 2:
+- Courses.
+- Subjects.
+- Syllabus management.
+- Topic hierarchy.
+- Prerequisites.
+
+PHASE 3:
+- Document upload.
+- PDF processing.
+- Embeddings.
+- pgvector.
+- Basic RAG.
+
+PHASE 4:
+- Learn From Scratch.
+- Structured teaching.
+- Mermaid diagrams.
+- Understanding checks.
+
+PHASE 5:
+- Study & Practice.
+- Doubt solving.
+- Quizzes.
+- Answer evaluation.
+
+PHASE 6:
+- Student knowledge model.
+- Topic mastery.
+- Weak-topic identification.
+
+PHASE 7:
+- PYQ extraction.
+- Question classification.
+- Frequency analysis.
+- Teacher profile.
+
+PHASE 8:
+- Exam Intelligence.
+- Practice question generation.
+- Revision notes.
+- Answer-writing evaluation.
+
+PHASE 9:
+- Automatic study scheduling.
+- Rescheduling.
+- Study sessions.
+- Consistency tracking.
+
+PHASE 10:
+- Visual validation.
+- Progress analytics.
+- Cross-module integration.
+
+PHASE 11:
+- Testing.
+- Security review.
+- Docker.
+- Deployment.
+- Documentation.
+
+Build each feature as a working vertical slice.
+
+For example:
+
+When implementing authentication:
+1. Database schema.
+2. Backend API.
+3. Frontend interface.
+4. Integration.
+5. Tests.
+
+Do not build the entire frontend first and then the entire backend.
+
+---
+
+# 9. THREE-MEMBER TEAM DISTRIBUTION
+
+Design the project so three members can work in parallel.
+
+MEMBER 1 — FRONTEND:
+- React.
+- TypeScript.
+- Tailwind.
+- Dashboard.
+- AI tutor interface.
+- Diagram rendering.
+- Quiz interface.
+- Exam dashboard.
+- Study planner UI.
+- Visual analytics.
+
+MEMBER 2 — MAIN BACKEND:
+- Node.js.
+- Express.
+- PostgreSQL.
+- Prisma.
+- Authentication.
+- Academic APIs.
+- Study scheduling.
+- Assessment APIs.
+- Integration.
+
+MEMBER 3 — AI/ML:
+- Python.
+- FastAPI.
+- Hugging Face models.
+- Ollama.
+- RAG.
+- Document processing.
+- Embeddings.
+- PYQ analysis.
+- Teacher intelligence.
+- AI generation and evaluation.
+
+All members must understand the overall architecture.
+
+Create clear API contracts so that parallel development does not cause integration problems.
+
+Use GitHub branches and pull requests.
+
+Avoid multiple members modifying the same files simultaneously.
+
+---
+
+# 10. IMPORTANT DEVELOPMENT RULES
+
+Follow these rules throughout the project.
+
+### Rule 1: Do not generate the entire application in one go.
+
+Develop module by module.
+
+### Rule 2: Plan before implementing.
+
+For every major feature:
+- Analyze requirements.
+- Identify dependencies.
+- Design database changes.
+- Design APIs.
+- Design frontend components.
+- Design AI integration.
+- Identify edge cases.
+- Present an implementation plan.
+
+Wait for my approval before implementing major architectural changes.
+
+### Rule 3: Explain the code.
+
+I am still learning many technologies.
+
+Explain important:
+- Architectural decisions.
+- Folder structures.
+- Database relationships.
+- APIs.
+- AI pipelines.
+- Algorithms.
+- ML components.
+
+Do not simply generate hundreds of files without explanation.
+
+### Rule 4: Test continuously.
+
+After implementing a feature:
+- Run tests.
+- Check API integration.
+- Check database operations.
+- Check authorization.
+- Check error handling.
+- Check edge cases.
+
+Do not claim that a feature works unless it has been tested.
+
+### Rule 5: Maintain documentation.
+
+Maintain:
+
+docs/
+    architecture.md
+    database-schema.md
+    api-documentation.md
+    ai-architecture.md
+    development-roadmap.md
+    module-status.md
+    setup-guide.md
+
+Keep CLAUDE.md updated with essential project instructions.
+
+### Rule 6: Protect existing working functionality.
+
+Before modifying important code:
+- Inspect the existing implementation.
+- Understand dependencies.
+- Identify affected files.
+- Avoid unnecessary rewrites.
+- Run regression tests.
+
+### Rule 7: Avoid unnecessary complexity.
+
+Do not introduce microservices, Kubernetes, Kafka, Redis or other infrastructure merely to make the project look advanced.
+
+Introduce additional technologies only when they solve a genuine requirement.
+
+### Rule 8: No unnecessary paid services.
+
+Prefer free and open-source tools.
+
+However, do not falsely assume that free software means unlimited free hosting or computing.
+
+Explain any resource limitations.
+
+### Rule 9: Security matters.
+
+Implement:
+- Password hashing.
+- Authentication.
+- Authorization.
+- Student data isolation.
+- File upload validation.
+- Secure environment variables.
+- API input validation.
+- Rate limiting where appropriate.
+- Protection against prompt injection in retrieved documents.
+- Safe rendering of generated diagrams and content.
+
+Never execute arbitrary code generated by the LLM.
+
+### Rule 10: Keep AI outputs verifiable.
+
+- Provide document citations for RAG answers.
+- Validate generated diagrams.
+- Use actual calculations for PYQ frequency.
+- Treat mastery as an estimate.
+- Treat predicted questions as uncertain practice suggestions.
+- Do not hallucinate evidence.
+
+---
+
+# 11. MVP PRIORITIES
+
+For the semester MVP, prioritize these working capabilities:
+
+1. Student registration and onboarding.
+2. Course and subject setup.
+3. Syllabus upload and topic extraction.
+4. PDF upload and RAG with citations.
+5. Learn From Scratch.
+6. Flowchart and concept-map generation.
+7. Doubt solving.
+8. Quiz generation and answer evaluation.
+9. Basic topic mastery tracking.
+10. PYQ extraction and topic frequency analysis.
+11. Teacher profile using materials and student input.
+12. Pattern-informed practice question generation.
+13. Quick revision notes.
+14. Automatic study schedule generation.
+15. Automatic rescheduling.
+16. Visual progress validation.
+
+ADVANCED FEATURES TO POSTPONE:
+
+- Sophisticated knowledge tracing.
+- Advanced Graph RAG.
+- Agentic RAG.
+- Complex reinforcement-learning-based scheduling.
+- Voice-based tutoring.
+- Video lecture generation.
+- Custom-trained LLMs.
+- Full LMS functionality.
+- Mobile applications.
+- Camera or emotion-based monitoring.
+
+Do not sacrifice a working, integrated MVP for unfinished advanced features.
+
+---
+
+# 12. WHAT I EXPECT FROM YOU RIGHT NOW
+
+IMPORTANT: DO NOT START CODING YET.
+
+Your first responsibility is to understand the complete project.
+
+1. module by module first generate a .md file where you explain the module architecture
+like : 
+Design the initial database schema.
+Explain the RAG architecture.
+Explain the student knowledge model.
+Design the study scheduling algorithm.
+Explain the PYQ and teacher intelligence pipeline.
+Design the API communication between React, Node.js and Python.
+Propose the folder structure.
+
+2.then start to code , Do not create the entire codebase immediately.
+
+First present the architecture and development plan for my review.
+
+After I approve it, we will begin implementation phase by phase.
+
+Your objective is to help me build a genuinely functional, integrated, technically sound AI-powered academic learning and productivity platform — not merely generate a large quantity of code.

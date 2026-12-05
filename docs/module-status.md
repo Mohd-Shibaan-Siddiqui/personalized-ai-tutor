@@ -1,0 +1,97 @@
+# Module Status
+
+> Updated at the end of every phase and on integration Fridays (development-roadmap § 7.2).
+> **Last updated:** 2026-12-05 · **Current phase:** design complete, **Phase 1 plan next** (needs approval before coding)
+
+**Legend:** ✅ done · 🟡 in progress · ⬜ not started · ⛔ blocked · ✂️ cut (see roadmap § 8)
+
+---
+
+## 1. Design documents
+
+| Document | Status | Notes |
+|---|---|---|
+| `architecture.md` | ✅ v1.0 approved | AD-1…AD-14 |
+| `database-schema.md` | ✅ v1.0 approved | 43 tables; includes changes from the knowledge, planner, exam and API docs |
+| `ai-architecture.md` | ✅ v1.0 approved | LlamaIndex dropped; Qwen3-4B-Instruct default |
+| `student-knowledge-model.md` | ✅ v1.0 approved | Golden example verified by script |
+| `api-documentation.md` | ✅ v1.0 approved | Phases 1–5 in full; 6–10 outlined |
+| `development-roadmap.md` | ✅ v1.0 approved | Decision log § 9 |
+| `modules/01-learn-from-scratch.md` | ✅ v1.0 | |
+| `modules/02-study-and-practice.md` | ✅ v1.0 | |
+| `modules/03-exam-intelligence.md` | ✅ v1.0 approved | |
+| `modules/04-study-planner.md` | ✅ v1.0 approved | |
+| `setup-guide.md` | ✅ v1.0 (pre-implementation) | Commands finalized in Phase 1 |
+| `CLAUDE.md` | ✅ v1.0 | Commands section filled in Phase 1 |
+| `phase-plans/phase-1-plan.md` | ✅ approved 2026-12-05 | Foundation: auth slice, AI skeleton, CI, bake-off, Prisma spike |
+| `model-evaluation.md` | ⬜ | Created in Week 2 (bake-off) |
+
+## 2. Pending information (not decisions; they only need facts)
+
+| # | Item | Needed by | Effect while missing |
+|---|---|---|---|
+| ~~D1~~ | ~~Laptop GPU model(s)~~ **Resolved 2026-12-05:** NVIDIA RTX 3050 6 GB Laptop GPU, 11.7 GB RAM | — | The bake-off confirms that the model fits fully in VRAM |
+| D22 | Semester dates, realistic hours/week per member | Phase 1 planning | Plan assumes 16 weeks × 12 h/member |
+| D23 | Which member takes frontend / backend / AI | Phase 1 start | Ownership tables say "Member 1/2/3" |
+
+## 3. Implementation by phase
+
+| Phase | Scope | Frontend | Backend | AI/ML | Tests | Golden-path step |
+|---|---|---|---|---|---|---|
+| 0 | Setup, bake-off, collect PYQs | 🟡 | 🟡 | 🟡 | — | — |
+| 1 | Foundation: repo, CI, auth, profile | ⬜ | ⬜ | ⬜ | ⬜ | 1 |
+| 2 | Academic structure, syllabus extraction | ⬜ | ⬜ | ⬜ | ⬜ | 2 |
+| 3 | Documents, ingestion, RAG | ⬜ | ⬜ | ⬜ | ⬜ | 3 |
+| 4 | Learn From Scratch, diagrams | ⬜ | ⬜ | ⬜ | ⬜ | 4 |
+| 5 | Practice: quizzes, evaluation | ⬜ | ⬜ | ⬜ | ⬜ | 5 |
+| 6 | Knowledge model | ⬜ | ⬜ | — | ⬜ | 5 |
+| 7 | PYQ extraction + analytics | ⬜ | ⬜ | ⬜ | ⬜ | 6 |
+| 8 | Exam intelligence generation, revision | ⬜ | ⬜ | ⬜ | ⬜ | 7–8 |
+| 9 | Planner, rescheduling | ⬜ | ⬜ | — | ⬜ | 9 |
+| 10 | Progress analytics, integration | ⬜ | ⬜ | — | ⬜ | 10 |
+| 11 | Hardening, Docker, docs, evaluation | ⬜ | ⬜ | ⬜ | ⬜ | Full |
+
+## 4. Brief MVP capabilities (Tier 1)
+
+| # | Capability | Status | Notes |
+|---|---|---|---|
+| 1 | Registration and onboarding | ⬜ | |
+| 2 | Course and subject setup | ⬜ | |
+| 3 | Syllabus upload and topic extraction | ⬜ | |
+| 4 | PDF upload and RAG with citations | ⬜ | |
+| 5 | Learn From Scratch | ⬜ | |
+| 6 | Flowchart and concept-map generation | ⬜ | |
+| 7 | Doubt solving | ⬜ | |
+| 8 | Quiz generation and answer evaluation | ⬜ | |
+| 9 | Basic topic mastery tracking | ⬜ | |
+| 10 | PYQ extraction and topic frequency | ⬜ | |
+| 11 | Teacher profile | ⬜ | |
+| 12 | Pattern-informed practice questions | ⬜ | |
+| 13 | Quick revision notes | ⬜ | |
+| 14 | Automatic study schedule | ⬜ | |
+| 15 | Automatic rescheduling | ⬜ | |
+| 16 | Visual progress validation | ⬜ | |
+
+## 5. Evaluation results (filled in as measured)
+
+| Measurement | Status | Result |
+|---|---|---|
+| Model bake-off (speed, memory, JSON validity, quality) | ⬜ | |
+| Retrieval Recall@5 (RAG phases 1→4) | ⬜ | |
+| Answer faithfulness / citation validity | ⬜ | |
+| Diagram validity rate | ⬜ | |
+| Quiz quality (team rating) | ⬜ | |
+| AI vs human marking agreement | ⬜ | |
+| PYQ extraction accuracy | ⬜ | |
+| Priority backtest (marks coverage@K vs baselines) | ⬜ | |
+
+## 6. Known issues / blockers
+
+*None yet.*
+
+## 7. Changelog
+
+| Date | Change |
+|---|---|
+| 2026-12-05 | Design phase complete; all recommendations accepted; status file created |
+| 2026-12-05 | Phase 1 plan approved. Week 0 on the lead laptop: installed uv 0.13.13, Ollama 0.40.21, Docker Desktop 4.101.0, WSL2 engine; `.wslconfig` memory cap 3 GB; Ollama env vars set; local git repo initialized (`main`, no commits yet). **Pending:** Windows restart, Docker first start, model pulls, GitHub remote |
