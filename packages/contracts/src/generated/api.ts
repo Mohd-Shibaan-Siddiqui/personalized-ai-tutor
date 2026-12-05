@@ -617,7 +617,7 @@ export interface components {
         };
         CurrentUser: {
             user: components["schemas"]["User"];
-            profile: components["schemas"]["Profile"];
+            profile: components["schemas"]["Profile"] | null;
             onboardingCompleted: boolean;
         };
         Profile: {
@@ -632,7 +632,7 @@ export interface components {
             maxDailyStudyMinutes: number;
             /** Format: date-time */
             onboardingCompletedAt: string | null;
-        } | null;
+        };
         /** @enum {string} */
         ExplanationLevel: "BEGINNER" | "INTERMEDIATE" | "ADVANCED";
         UpdateProfileRequest: {

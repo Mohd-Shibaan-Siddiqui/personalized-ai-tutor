@@ -119,6 +119,17 @@ describe('the OpenAPI document', () => {
     );
   });
 
+  it('no named schema is nullable as a whole (nullability belongs where it is used)', () => {
+    const schemas = document.components?.schemas ?? {};
+    const nullable = Object.entries(schemas)
+      .filter(([, schema]) => {
+        const type = (schema as { type?: unknown }).type;
+        return Array.isArray(type) && type.includes('null');
+      })
+      .map(([name]) => name);
+    expect(nullable).toEqual([]);
+  });
+
   it('marks every protected endpoint as requiring the bearer token', () => {
     for (const { method, path } of PROTECTED) {
       const operation = (document.paths?.[path] as Record<string, { security?: unknown }>)[method];

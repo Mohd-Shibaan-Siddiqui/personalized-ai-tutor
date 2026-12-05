@@ -713,6 +713,7 @@ flowchart LR
 |---|---|
 | 2026-12-05 | Initial draft (conventions, Phases 1–5 in full, internal API) |
 | 2026-12-06 | Phase 1 auth/profile implemented. Clarifications: refresh cookie is named `tutor_rt`; `/auth/refresh` and `/auth/logout` return **403 `FORBIDDEN`** when `Origin` is missing or wrong; a failed refresh also clears the cookie; logout ends only the current login (token family), not other devices; unknown `/api/v1/*` paths return **401** without a token (the protected router authenticates first) and 404 with one; access tokens carry `iss: ai-tutor-api`, `aud: ai-tutor-web`; `PUT /profile` requires every editable field, rejects `maxDailyStudyMinutes < preferredSessionMinutes`, and `explanationLanguage` must look like `en` or `en-IN`; empty `institution`/`degreeProgram` are stored as `null`. In Phase 1, onboarding completion only requires `degreeProgram` (`details.missing = ["degreeProgram"]`); the course/subject requirement is added in Phase 2 |
+| 2026-12-06 | Contract fix: `CurrentUser.profile` is now `Profile \| null` at the field. Before, `.nullable()` had made the shared `Profile` component itself nullable, so `GET`/`PUT /profile` were wrongly typed as possibly `null` (found by the web app's type check). A contract test now rejects top-level nullable components |
 
 ---
 

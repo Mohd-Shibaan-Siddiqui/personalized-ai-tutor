@@ -1,8 +1,10 @@
 // Root ESLint "flat" config shared by all TypeScript packages.
-// React-specific rules are added for apps/web when the frontend is scaffolded (Phase 1, step 6).
+// apps/web adds React rules: hooks used correctly, and fast-refresh-safe component files.
 import js from '@eslint/js';
 import { defineConfig } from 'eslint/config';
 import prettier from 'eslint-config-prettier';
+import reactHooks from 'eslint-plugin-react-hooks';
+import reactRefresh from 'eslint-plugin-react-refresh';
 import globals from 'globals';
 import tseslint from 'typescript-eslint';
 
@@ -33,6 +35,19 @@ export default defineConfig(
         { argsIgnorePattern: '^_', varsIgnorePattern: '^_', caughtErrorsIgnorePattern: '^_' },
       ],
     },
+  },
+  {
+    files: ['apps/web/**/*.{ts,tsx}'],
+    extends: [reactHooks.configs.flat.recommended, reactRefresh.configs.vite],
+    languageOptions: {
+      globals: { ...globals.browser },
+    },
+  },
+  {
+    // Tests and app wiring files export helpers next to components; fast refresh
+    // doesn't matter there.
+    files: ['apps/web/src/**/*.test.tsx', 'apps/web/src/test/**', 'apps/web/src/app/**'],
+    rules: { 'react-refresh/only-export-components': 'off' },
   },
   // Must be last: turns off stylistic rules that Prettier handles.
   prettier,

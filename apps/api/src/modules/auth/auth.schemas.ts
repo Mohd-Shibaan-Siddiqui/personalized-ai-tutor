@@ -64,7 +64,9 @@ export const accessTokenResponse = z
 export const currentUserResponse = z
   .strictObject({
     user: userResponse,
-    profile: profileResponse.nullable(),
+    // A union, not profileResponse.nullable(): .nullable() would make the shared
+    // "Profile" component itself nullable in the generated contract.
+    profile: z.union([profileResponse, z.null()]),
     onboardingCompleted: z.boolean(),
   })
   .meta({ id: 'CurrentUser' });

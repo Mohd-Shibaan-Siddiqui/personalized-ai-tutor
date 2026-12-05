@@ -185,7 +185,9 @@ components:
         user:
           $ref: "#/components/schemas/User"
         profile:
-          $ref: "#/components/schemas/Profile"
+          anyOf:
+            - $ref: "#/components/schemas/Profile"
+            - type: "null"
         onboardingCompleted:
           type: boolean
       required:
@@ -194,9 +196,7 @@ components:
         - onboardingCompleted
       additionalProperties: false
     Profile:
-      type:
-        - object
-        - "null"
+      type: object
       properties:
         fullName:
           type: string

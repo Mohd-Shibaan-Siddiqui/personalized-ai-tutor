@@ -153,11 +153,11 @@ node -e "console.log(require('crypto').randomBytes(48).toString('base64url'))"
 | `TESSERACT_CMD` | `C:\Program Files\Tesseract-OCR\tesseract.exe` (if not on PATH) |
 | `HF_HOME` | e.g. `D:\hf-cache` (model download cache; keep it off a nearly full C: drive) |
 
-**`apps/web/.env`**
+**`apps/web`** needs **no `.env`**. The Vite dev server **proxies** `/api` and `/health` to `http://localhost:4000`, so the browser only talks to `http://localhost:5173` (one origin: no CORS, and the refresh cookie stays first-party). Optional:
 | Variable | Example |
 |---|---|
-| `VITE_API_BASE_URL` | `http://localhost:4000/api/v1` |
-| `VITE_API_MOCK` | `false` (`true` = MSW mocks, no backend needed) |
+| `VITE_API_MOCK` | `true` = MSW mocks, no backend needed (same as `npm run dev:web:mock`) |
+| `API_PROXY_TARGET` (shell variable) | Only if the API is not on port 4000, e.g. `$env:API_PROXY_TARGET='http://localhost:4100'` |
 
 **Never commit `.env` files.** Only the `.env.example` files are committed.
 
@@ -172,8 +172,9 @@ npm run db:verify                        # ✅ checks logins and privileges of t
 npm run db:migrate                       # ✅ applies Prisma migrations (as tutor_migrator)
 npm run db:seed                          # ✅ demo student: demo@student.local / demo-student-2026
 npm run dev:api                          # ✅ http://localhost:4000 (auto-restarts on change)
-npm test                                 # ✅ API tests (needs the database running)
-npm run dev:web                          # http://localhost:5173
+npm test                                 # ✅ API + web tests (API tests need the database running)
+npm run dev:web                          # ✅ http://localhost:5173 (start dev:api first)
+npm run dev:web:mock                     # ✅ the UI against MSW mocks, no backend or database needed
 
 cd services\ai
 uv sync                                  # creates .venv with pinned Python + packages
@@ -181,7 +182,7 @@ uv run uvicorn app.main:app --host 127.0.0.1 --port 8000 --reload
 ```
 
 **Mock-mode quick start** (frontend or backend members without a model): set `AI_MODE=mock` and run the AI service as above. It starts in seconds and loads no models.
-**Frontend-only quick start:** `VITE_API_MOCK=true` + `npm run dev:web`. The whole UI runs against MSW mocks.
+**Frontend-only quick start:** `npm run dev:web:mock`. The whole UI runs against MSW mocks (demo login `demo@student.local` / `demo-student-2026`; registered mock users are kept in the browser's localStorage).
 
 ---
 
@@ -194,7 +195,7 @@ uv run uvicorn app.main:app --host 127.0.0.1 --port 8000 --reload
 | `npm run db:status` | `Database schema is up to date!` |
 | `curl http://localhost:4000/health` | `{"status":"ok"}` |
 | `curl http://127.0.0.1:8000/health -H "X-Internal-Token: <token>"` | `status: ok`, `mode: live` or `mock`, database `ok` |
-| Open http://localhost:5173 | Login page. Log in with the seeded demo student |
+| Open http://localhost:5173 | Login page. Log in with the seeded demo student; you land on onboarding (the seed leaves it unfinished) |
 | Tests: `npm test`, `cd services\ai; uv run pytest` | All pass (Python tests run in mock mode, no model needed) |
 
 ---

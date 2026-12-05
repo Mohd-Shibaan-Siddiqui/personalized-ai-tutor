@@ -53,6 +53,7 @@ Design approved. **No code exists yet.** Next: the Phase 1 implementation plan, 
 - Secrets only in `.env` (git-ignored). Keep `.env.example` current.
 - Endpoint checklist: `docs/api-documentation.md` § 10. Definition of Done: `docs/development-roadmap.md` § 7.3.
 - **Node API structure** (`apps/api/src`): each feature is `modules/<name>/` with `*.schemas.ts` (Zod, **`z.strictObject`**), `*.service.ts` (logic + Prisma, created by a `create…Service(deps)` factory), `*.routes.ts` (HTTP only). Mount routers that need login on **`protectedApi`** in `app.ts` (it runs `authenticate()` first). Responses are built field by field with DTO functions typed by a **strict Zod response schema** (`.meta({ id })`), never by returning a Prisma row. Document every endpoint in `src/openapi/document.ts`. Throw `AppError(code, message)` for expected errors.
+- **Web app** (`apps/web/src`): call the API only through `api` + `unwrap` from `lib/apiClient.ts` (typed by `@ai-tutor/contracts`; adds the token, refreshes once on 401). The access token stays **in memory** (`lib/authSession.ts`), never in storage. Redirects after login/logout/onboarding happen only in `app/guards.tsx`. Every new endpoint gets an **MSW handler** in `src/mocks/handlers/` typed with the contract types (used by both `dev:web:mock` and the unit tests).
 - **Tests** (`apps/api`): integration tests use the `ai_tutor_test` DB via `tests/helpers.ts` (bcrypt cost 4). Add every new protected endpoint to `PROTECTED` in `tests/api/security.test.ts`.
 
 ## Repository layout and ownership
@@ -73,7 +74,7 @@ Root (Windows PowerShell or any shell; Docker Desktop must be running):
 
 - `npm run contracts:generate` after changing any request/response schema or `apps/api/src/openapi/document.ts`; commit `packages/contracts/*`. `npm run contracts:check` (CI) fails if they're stale.
 
-*Still to come in Phase 1: dev:web. See `docs/setup-guide.md`.*
+- `npm run dev:web` (needs `dev:api`; Vite proxies `/api` to port 4000) · `npm run dev:web:mock` (UI against MSW mocks, no backend).
 
 ## Where to look
 | Topic | Doc |

@@ -23,6 +23,8 @@
     "db:verify": "docker compose exec -T db bash /scripts/verify-db.sh",
     "setup:env": "node scripts/setup-env.mjs",
     "dev:api": "npm run dev -w @ai-tutor/api",
+    "dev:web": "npm run dev -w @ai-tutor/web",
+    "dev:web:mock": "npm run dev:mock -w @ai-tutor/web",
     "db:migrate": "npm run db:migrate -w @ai-tutor/api",
     "db:seed": "npm run db:seed -w @ai-tutor/api",
     "db:status": "npm run db:status -w @ai-tutor/api",
