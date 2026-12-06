@@ -103,7 +103,7 @@ The embedding model (`BAAI/bge-small-en-v1.5`) is **not** pulled with Ollama. Th
 ## 5. Configure the project (after Phase 1 creates the repository)
 
 ```powershell
-git clone <repo-url> ai-tutor
+git clone https://github.com/Mohd-Shibaan-Siddiqui/personalized-ai-tutor.git ai-tutor
 cd ai-tutor
 npm run setup:env        # creates .env and apps\api\.env with generated, matching passwords
 ```

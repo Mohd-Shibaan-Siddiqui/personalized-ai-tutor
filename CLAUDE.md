@@ -7,7 +7,7 @@ Full original brief: `prompt.txt`. Approved designs (v1.0, 2026-12-05): `docs/`.
 A three-member semester project: an AI tutor and academic productivity system for college students. It has four integrated modules (Learn From Scratch, Study & Practice, Exam Intelligence, Study Planner) built on **one shared student knowledge model**, one topic hierarchy and one document/RAG pipeline. It is **not** a PDF chatbot, a generic LMS or a to-do app.
 
 ## Current phase
-**Phase 1 (foundation)** per `docs/phase-plans/phase-1-plan.md`, built step by step on branch `feature/phase1-foundation`; each step is approved before it starts. Steps 1–8 are done (tooling, DB, auth/profile API, contracts, web app, AI service skeleton + bake-off harness, CI + Playwright E2E). Remaining for the Phase 1 exit criteria (`phase-1-plan.md` § 14): GitHub remote + green CI on `main` + branch protection, the full model bake-off, and every member running the stack from a fresh clone. Status: `docs/module-status.md`.
+**Phase 1 (foundation)** per `docs/phase-plans/phase-1-plan.md`, built step by step on branch `feature/phase1-foundation`; each step is approved before it starts. Steps 1–8 are done (tooling, DB, auth/profile API, contracts, web app, AI service skeleton + bake-off harness, CI + Playwright E2E). Phase 1 is in PR #1 (CI green). Remaining for the exit criteria (`phase-1-plan.md` § 14): a teammate's review + merge, the blind quality rating that confirms the default model (`docs/model-evaluation.md` § 4), and every member running the stack from a fresh clone. Status: `docs/module-status.md`.
 
 ## How to work (rules from the brief)
 - **Plan before implementing** every major feature (requirements, dependencies, DB changes, APIs, UI, AI integration, edge cases). **Wait for approval** before major architectural changes.
@@ -59,6 +59,8 @@ A three-member semester project: an AI tutor and academic productivity system fo
 
 ## Repository layout and ownership
 `apps/web` (Member 1) · `apps/api` (Member 2) · `services/ai` (Member 3) · `packages/contracts` (shared; the other side reviews) · `docs/` (all) · `infra/db/init` (DB roles). Member assignment: pending (roadmap D23).
+
+**GitHub:** https://github.com/Mohd-Shibaan-Siddiqui/personalized-ai-tutor (public). `main` is protected: changes go through a **pull request** from a feature branch, need **1 approval** and all **6 CI checks** green, and the branch must be up to date with `main`; this applies to admins too, and force pushes are blocked. Commit with your **GitHub noreply email** (`git config user.email <id>+<login>@users.noreply.github.com`): the repo is public, and commit emails are visible. This laptop is shared, so check `git config user.name` before committing.
 
 ## Commands
 Root (Windows PowerShell or any shell; Docker Desktop must be running):
