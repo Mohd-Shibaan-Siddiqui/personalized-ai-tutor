@@ -143,7 +143,7 @@ node -e "console.log(require('crypto').randomBytes(48).toString('base64url'))"
 |---|---|
 | ✅ `AI_MODE` | `mock` (default: no model needed) or `live` (Ollama) |
 | ✅ `AI_INTERNAL_TOKEN` | same secret as the API's (≥ 32 characters; `setup:env` copies it) |
-| ✅ `LOG_LEVEL` | `INFO` |
+| ✅ `LOG_LEVEL` | `info` (`debug`, `info`, `warning` or `error`) |
 | ✅ `OLLAMA_BASE_URL` | `http://127.0.0.1:11434` |
 | ✅ `LLM_MODEL` | `qwen3:4b-instruct-2507-q4_K_M` (until the bake-off decides) |
 | ✅ `LLM_NUM_CTX` | `8192` |
@@ -181,10 +181,15 @@ npm run dev:web:mock                     # ✅ the UI against MSW mocks, no back
 uv sync --directory services\ai          # ✅ creates services\ai\.venv with pinned Python + packages
 npm run dev:ai                           # ✅ AI service on http://127.0.0.1:8000 (auto-reloads)
 npm run test:ai                          # ✅ Python tests (mock mode, no model or database needed)
+npx playwright install chromium          # ✅ once (from apps\web): the browser for E2E tests (~150 MB)
+npm run test:e2e                         # ✅ golden-path browser test; starts its own stack (needs db:up)
 npm run lint:ai                          # ✅ Ruff format check + Ruff lint + mypy (strict)
 ```
 
 `dev:ai` runs `uvicorn app.main:create_app --factory --host 127.0.0.1 --port 8000 --reload` inside `services/ai`. `--factory` is needed because the app is built by a function (so tests can build it with their own settings), and `127.0.0.1` keeps it reachable from this machine only. Every request needs the `X-Internal-Token` header; there is no `/docs` page on purpose (the contract is `packages/contracts/ai.openapi.json`).
+
+`test:e2e` runs `apps/web/playwright.config.ts`. It starts its **own** production-like stack on other ports (web 5174, API 4100 compiled with `NODE_ENV=production`, AI 8100 in mock mode), using the `ai_tutor_test` database, so it works while your dev servers run and never adds users to your dev data.
+On a slow network, skip the ~200 MB Chromium download and use the Edge that every Windows 11 machine has: `$env:PLAYWRIGHT_CHANNEL='msedge'; npm run test:e2e` (CI always uses Playwright's own Chromium).
 
 **Mock-mode quick start** (frontend or backend members without a model): keep `AI_MODE=mock` (the default). The AI service starts in seconds, loads no models, and returns schema-valid placeholder output.
 **Live mode:** set `AI_MODE=live` with Ollama running. At startup the service asks Ollama to load the model in the background (a cold load measured up to ~2 minutes on the first run after boot, ~6–8 s from the disk cache); `/health` shows `model.loaded: false` until it is ready.
@@ -202,7 +207,7 @@ npm run lint:ai                          # ✅ Ruff format check + Ruff lint + m
 | `curl http://localhost:4000/health` | `"status":"ok"`, `"db":"ok"`, `"ai":"ok"` (AI service not running → `"status":"degraded"`, `"ai":"unavailable"`, still HTTP 200) |
 | `curl http://127.0.0.1:8000/health -H "X-Internal-Token: <token>"` | `status: ok`, `mode: live` or `mock`, `database: skipped` (until Phase 3). Live mode with Ollama down → HTTP 503, `model.available: false` |
 | Open http://localhost:5173 | Login page. Log in with the seeded demo student; you land on onboarding (the seed leaves it unfinished) |
-| Tests: `npm test`, `npm run test:ai` | All pass (Python tests run in mock mode, no model needed) |
+| Tests: `npm test`, `npm run test:ai`, `npm run test:e2e` | All pass (Python tests run in mock mode, no model needed) |
 
 ---
 
@@ -243,3 +248,6 @@ If only one laptop runs the model well, the others can use its Ollama over the *
 | Pytest warns that Starlette's TestClient wants `httpx2` | Known and harmless: we stay on the vetted `httpx` until Starlette's migration settles |
 | CORS error in the browser | `WEB_ORIGIN` must exactly match the Vite URL, including the port |
 | 401 between Node and Python | `AI_INTERNAL_TOKEN` differs between the two `.env` files |
+| `test:e2e` fails at start: port 4100, 5174 or 8100 in use | An earlier E2E run is still running (or crashed). Stop that process; the E2E stack never reuses running servers |
+| `test:e2e` fails: "Executable doesn't exist" | Run `npx playwright install chromium` in `apps\web` (again after a Playwright upgrade) |
+| An E2E test failed and you want to see why | `npx playwright show-report` in `apps\web` opens the report; each failed test has a trace (every step, with screenshots and network calls). CI uploads the same report as an artifact |

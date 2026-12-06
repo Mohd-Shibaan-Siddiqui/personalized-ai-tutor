@@ -31,6 +31,8 @@ export default defineConfig(({ command }) => ({
     },
   },
   test: {
+    // Unit tests only; e2e/ is Playwright's (npm run test:e2e).
+    include: ['src/**/*.test.{ts,tsx}'],
     environment: 'jsdom',
     setupFiles: ['src/test/setup.ts'],
     restoreMocks: true,

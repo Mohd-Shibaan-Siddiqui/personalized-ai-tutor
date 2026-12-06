@@ -7,7 +7,7 @@ Full original brief: `prompt.txt`. Approved designs (v1.0, 2026-12-05): `docs/`.
 A three-member semester project: an AI tutor and academic productivity system for college students. It has four integrated modules (Learn From Scratch, Study & Practice, Exam Intelligence, Study Planner) built on **one shared student knowledge model**, one topic hierarchy and one document/RAG pipeline. It is **not** a PDF chatbot, a generic LMS or a to-do app.
 
 ## Current phase
-**Phase 1 (foundation)** per `docs/phase-plans/phase-1-plan.md`, built step by step on branch `feature/phase1-foundation`; each step is approved before it starts. Steps 1–7 are done (tooling, DB, auth/profile API, contracts, web app, AI service skeleton + bake-off harness). Next: step 8 (CI + Playwright E2E). Status: `docs/module-status.md`.
+**Phase 1 (foundation)** per `docs/phase-plans/phase-1-plan.md`, built step by step on branch `feature/phase1-foundation`; each step is approved before it starts. Steps 1–8 are done (tooling, DB, auth/profile API, contracts, web app, AI service skeleton + bake-off harness, CI + Playwright E2E). Remaining for the Phase 1 exit criteria (`phase-1-plan.md` § 14): GitHub remote + green CI on `main` + branch protection, the full model bake-off, and every member running the stack from a fresh clone. Status: `docs/module-status.md`.
 
 ## How to work (rules from the brief)
 - **Plan before implementing** every major feature (requirements, dependencies, DB changes, APIs, UI, AI integration, edge cases). **Wait for approval** before major architectural changes.
@@ -67,7 +67,8 @@ Root (Windows PowerShell or any shell; Docker Desktop must be running):
 - `npm run lint` · `npm run format` / `format:check`
 - `npm run setup:env`: create missing `.env` files with generated, matching passwords
 - `npm run db:migrate` / `db:status` / `db:seed`: Prisma migrations and demo data (`demo@student.local` / `demo-student-2026`)
-- `npm run dev:api` · `npm test` · `npm run typecheck`
+- `npm run dev:api` · `npm test` · `npm run typecheck` · `npm run test:e2e` (Playwright golden path; starts its own stack on ports 5174/4100/8100 against `ai_tutor_test`; needs `db:up` and, once, `npx playwright install chromium` in `apps/web`)
+- **CI** (`.github/workflows/ci.yml`) runs on every PR and on `main`: checks (lint, format, typecheck), web, api (fresh DB via `db:up`, migrations, `db:drift`, seed, tests), ai, contracts, e2e. Run the same commands locally before pushing. Actions are pinned to commit SHAs.
 - New migration: edit `schema.prisma` → `npm run db:migrate:create -w @ai-tutor/api -- --name <name>` → **read and edit the SQL** (hand-written section at the end) → `npm run db:migrate` → `npm run db:drift` must say "No difference detected." **Rules and per-object patterns: `docs/prisma-migrations.md`.** Never edit an applied migration; never run `prisma migrate reset` (use `npm run db:reset`).
 - **TypeScript is pinned to `~6.0`** because typescript-eslint does not yet support TypeScript 7.
 - **Prisma 7:** config in `apps/api/prisma.config.ts`; the client is generated into `apps/api/src/generated/` (git-ignored) and uses the `pg` driver adapter. Relative imports in `apps/api` end in `.js`.
