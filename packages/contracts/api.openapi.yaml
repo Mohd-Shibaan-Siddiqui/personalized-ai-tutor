@@ -33,11 +33,17 @@ components:
           enum:
             - ok
             - unavailable
+        ai:
+          type: string
+          enum:
+            - ok
+            - unavailable
         uptimeSeconds:
           type: integer
       required:
         - status
         - db
+        - ai
         - uptimeSeconds
       additionalProperties: false
     AuthSession:

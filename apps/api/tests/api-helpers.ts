@@ -5,10 +5,10 @@ import { createApp, type AppOptions } from '../src/app.js';
 import type { Config } from '../src/config/env.js';
 import { REFRESH_COOKIE } from '../src/lib/cookies.js';
 import type { PrismaClient } from '../src/lib/prisma.js';
-import { silentLogger } from './helpers.js';
+import { silentLogger, stubAiClient } from './helpers.js';
 
 export function buildApp(config: Config, prisma: PrismaClient, options: AppOptions = {}): Express {
-  return createApp({ config, logger: silentLogger, prisma }, options);
+  return createApp({ config, logger: silentLogger, prisma, ai: stubAiClient() }, options);
 }
 
 /** All Set-Cookie headers of a response. */

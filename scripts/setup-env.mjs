@@ -78,3 +78,10 @@ const apiUrls = {
   ),
 };
 syncFromExample('apps/api', (key, example) => apiUrls[key] ?? generateSecrets(key, example));
+
+// 3. services/ai/.env: the internal token must be the SAME as the API's, or every
+//    Node -> Python call fails with 401.
+const apiEnv = parseEnv(readFileSync(join(root, 'apps/api/.env'), 'utf8'));
+syncFromExample('services/ai', (key, example) =>
+  key === 'AI_INTERNAL_TOKEN' ? apiEnv.AI_INTERNAL_TOKEN : generateSecrets(key, example),
+);

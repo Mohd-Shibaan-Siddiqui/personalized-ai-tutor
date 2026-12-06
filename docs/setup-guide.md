@@ -108,7 +108,7 @@ cd ai-tutor
 npm run setup:env        # creates .env and apps\api\.env with generated, matching passwords
 ```
 
-`setup:env` never overwrites an existing `.env`, but it **appends variables that were added to an `.env.example` later**, so run it again after pulling changes. It currently creates the root and `apps/api` files; the `apps/web` and `services/ai` files are added to it in later Phase 1 steps. To make a secret by hand:
+`setup:env` never overwrites an existing `.env`, but it **appends variables that were added to an `.env.example` later**, so run it again after pulling changes. It creates the root, `apps/api` and `services/ai` files, and copies the API's `AI_INTERNAL_TOKEN` into `services/ai/.env` so the two always match (`apps/web` needs no `.env`). To make a secret by hand:
 ```powershell
 node -e "console.log(require('crypto').randomBytes(48).toString('base64url'))"
 ```
@@ -138,16 +138,18 @@ node -e "console.log(require('crypto').randomBytes(48).toString('base64url'))"
 | `AI_INTERNAL_TOKEN` | generated secret (**same value** as in the AI service) |
 | `STORAGE_DIR` | absolute path to the repo's `storage/` folder |
 
-**`services/ai/.env`**
+**`services/ai/.env`** (✅ = used now; the rest arrives with Phase 3 ingestion)
 | Variable | Example |
 |---|---|
-| `AI_MODE` | `live` or `mock` |
-| `AI_INTERNAL_TOKEN` | same secret as above |
+| ✅ `AI_MODE` | `mock` (default: no model needed) or `live` (Ollama) |
+| ✅ `AI_INTERNAL_TOKEN` | same secret as the API's (≥ 32 characters; `setup:env` copies it) |
+| ✅ `LOG_LEVEL` | `INFO` |
+| ✅ `OLLAMA_BASE_URL` | `http://127.0.0.1:11434` |
+| ✅ `LLM_MODEL` | `qwen3:4b-instruct-2507-q4_K_M` (until the bake-off decides) |
+| ✅ `LLM_NUM_CTX` | `8192` |
+| ✅ `MAX_INTERACTIVE_QUEUE` | `3` (more waiting tutor requests → `503 AI_BUSY`) |
 | `DATABASE_URL` | `postgresql://tutor_ai:<pw>@localhost:5433/ai_tutor` (**restricted role**) |
 | `STORAGE_DIR` | same folder as the API's (read-only use) |
-| `OLLAMA_BASE_URL` | `http://127.0.0.1:11434` |
-| `LLM_MODEL` | `qwen3:4b-instruct-2507-q4_K_M` |
-| `LLM_NUM_CTX` | `8192` |
 | `EMBEDDING_MODEL` | `BAAI/bge-small-en-v1.5` |
 | `RERANKER_ENABLED` | `false` |
 | `TESSERACT_CMD` | `C:\Program Files\Tesseract-OCR\tesseract.exe` (if not on PATH) |
@@ -176,12 +178,16 @@ npm test                                 # ✅ API + web tests (API tests need t
 npm run dev:web                          # ✅ http://localhost:5173 (start dev:api first)
 npm run dev:web:mock                     # ✅ the UI against MSW mocks, no backend or database needed
 
-cd services\ai
-uv sync                                  # creates .venv with pinned Python + packages
-uv run uvicorn app.main:app --host 127.0.0.1 --port 8000 --reload
+uv sync --directory services\ai          # ✅ creates services\ai\.venv with pinned Python + packages
+npm run dev:ai                           # ✅ AI service on http://127.0.0.1:8000 (auto-reloads)
+npm run test:ai                          # ✅ Python tests (mock mode, no model or database needed)
+npm run lint:ai                          # ✅ Ruff format check + Ruff lint + mypy (strict)
 ```
 
-**Mock-mode quick start** (frontend or backend members without a model): set `AI_MODE=mock` and run the AI service as above. It starts in seconds and loads no models.
+`dev:ai` runs `uvicorn app.main:create_app --factory --host 127.0.0.1 --port 8000 --reload` inside `services/ai`. `--factory` is needed because the app is built by a function (so tests can build it with their own settings), and `127.0.0.1` keeps it reachable from this machine only. Every request needs the `X-Internal-Token` header; there is no `/docs` page on purpose (the contract is `packages/contracts/ai.openapi.json`).
+
+**Mock-mode quick start** (frontend or backend members without a model): keep `AI_MODE=mock` (the default). The AI service starts in seconds, loads no models, and returns schema-valid placeholder output.
+**Live mode:** set `AI_MODE=live` with Ollama running. At startup the service asks Ollama to load the model in the background (a cold load measured up to ~2 minutes on the first run after boot, ~6–8 s from the disk cache); `/health` shows `model.loaded: false` until it is ready.
 **Frontend-only quick start:** `npm run dev:web:mock`. The whole UI runs against MSW mocks (demo login `demo@student.local` / `demo-student-2026`; registered mock users are kept in the browser's localStorage).
 
 ---
@@ -193,10 +199,10 @@ uv run uvicorn app.main:app --host 127.0.0.1 --port 8000 --reload
 | `docker compose ps` | `db` is *healthy* |
 | `npm run db:verify` | Ends with `All database checks passed.` |
 | `npm run db:status` | `Database schema is up to date!` |
-| `curl http://localhost:4000/health` | `{"status":"ok"}` |
-| `curl http://127.0.0.1:8000/health -H "X-Internal-Token: <token>"` | `status: ok`, `mode: live` or `mock`, database `ok` |
+| `curl http://localhost:4000/health` | `"status":"ok"`, `"db":"ok"`, `"ai":"ok"` (AI service not running → `"status":"degraded"`, `"ai":"unavailable"`, still HTTP 200) |
+| `curl http://127.0.0.1:8000/health -H "X-Internal-Token: <token>"` | `status: ok`, `mode: live` or `mock`, `database: skipped` (until Phase 3). Live mode with Ollama down → HTTP 503, `model.available: false` |
 | Open http://localhost:5173 | Login page. Log in with the seeded demo student; you land on onboarding (the seed leaves it unfinished) |
-| Tests: `npm test`, `cd services\ai; uv run pytest` | All pass (Python tests run in mock mode, no model needed) |
+| Tests: `npm test`, `npm run test:ai` | All pass (Python tests run in mock mode, no model needed) |
 
 ---
 
@@ -231,6 +237,9 @@ If only one laptop runs the model well, the others can use its Ollama over the *
 | System freezes when the model loads | RAM exhausted: lower the WSL cap, close apps, set `RERANKER_ENABLED=false`, use mock mode while coding UI |
 | First AI start is slow | It's downloading the embedding model to `HF_HOME` (once) |
 | Tesseract not found | Set `TESSERACT_CMD` or add it to `PATH`, then restart the terminal |
-| `uv` not recognised after install | Open a new terminal (PATH refresh) |
+| `uv` or `ollama` not recognised after install | Open a new terminal (PATH refresh). If an already-open tool (e.g. an editor's terminal) still can't find them, restart that tool; winget puts uv under `%LOCALAPPDATA%\Microsoft\WinGet\Packages\astral-sh.uv_…` |
+| `/health` says `model.loaded: false` for a while in live mode | Normal right after start: the model is loading. The first load after a reboot can take ~2 minutes; later loads take seconds |
+| `503 AI_BUSY` | More than `MAX_INTERACTIVE_QUEUE` tutor requests were waiting for the one model. Retry after the `Retry-After` seconds |
+| Pytest warns that Starlette's TestClient wants `httpx2` | Known and harmless: we stay on the vetted `httpx` until Starlette's migration settles |
 | CORS error in the browser | `WEB_ORIGIN` must exactly match the Vite URL, including the port |
 | 401 between Node and Python | `AI_INTERNAL_TOKEN` differs between the two `.env` files |

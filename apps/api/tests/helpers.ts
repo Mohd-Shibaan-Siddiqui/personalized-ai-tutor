@@ -1,4 +1,5 @@
 // Shared test setup: configuration pointing at the TEST database and a silent logger.
+import type { AiClient } from '../src/integrations/ai/aiClient.js';
 import { loadConfig, type Config } from '../src/config/env.js';
 import { createLogger } from '../src/lib/logger.js';
 import type { PrismaClient } from '../src/lib/prisma.js';
@@ -19,6 +20,28 @@ export function testConfig(overrides: Partial<Config> = {}): Config {
 }
 
 export const silentLogger = createLogger({ logLevel: 'silent', nodeEnv: 'test' });
+
+/** A fake AI service for tests that don't test the AI integration itself. */
+export function stubAiClient(status: 'ok' | 'unavailable' = 'ok'): AiClient {
+  return {
+    health: () =>
+      Promise.resolve(
+        status === 'ok'
+          ? {
+              status,
+              health: {
+                status: 'ok',
+                mode: 'mock',
+                model: { name: 'mock', available: true, loaded: true },
+                embeddings: { loaded: true },
+                database: 'skipped',
+                queue: { interactive: 0, background: 0 },
+              },
+            }
+          : { status, reason: 'stubbed' },
+      ),
+  };
+}
 
 /**
  * Empties the test database between tests. Deleting users is enough: every user-owned

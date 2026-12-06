@@ -5,6 +5,7 @@ import express, { type Express, Router } from 'express';
 import helmet from 'helmet';
 import { pinoHttp } from 'pino-http';
 import type { Config } from './config/env.js';
+import type { AiClient } from './integrations/ai/aiClient.js';
 import type { Logger } from './lib/logger.js';
 import type { PrismaClient } from './lib/prisma.js';
 import { authenticate } from './middleware/authenticate.js';
@@ -26,6 +27,7 @@ export type AppDeps = {
   config: Config;
   logger: Logger;
   prisma: PrismaClient;
+  ai: AiClient;
 };
 
 export type AppOptions = {
@@ -57,7 +59,7 @@ export function createApp(deps: AppDeps, options: AppOptions = {}): Express {
   app.use(express.json({ limit: '100kb' }));
 
   // Operational endpoint, outside the versioned API (architecture § 11).
-  app.use(healthRouter({ prisma }));
+  app.use(healthRouter({ prisma, ai: deps.ai }));
 
   // Services: plain objects with their dependencies passed in.
   const tokens = createTokenService({

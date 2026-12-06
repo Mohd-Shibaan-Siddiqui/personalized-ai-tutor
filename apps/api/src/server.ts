@@ -1,6 +1,7 @@
 // Entry point: load configuration, connect, start listening, shut down cleanly.
 import { existsSync } from 'node:fs';
 import { createApp } from './app.js';
+import { createAiClient } from './integrations/ai/aiClient.js';
 import { loadConfig } from './config/env.js';
 import { createLogger } from './lib/logger.js';
 import { createPrisma } from './lib/prisma.js';
@@ -11,7 +12,12 @@ if (existsSync('.env')) process.loadEnvFile('.env');
 const config = loadConfig(process.env);
 const logger = createLogger(config);
 const prisma = createPrisma(config.databaseUrl);
-const app = createApp({ config, logger, prisma });
+const ai = createAiClient({
+  baseUrl: config.aiServiceUrl,
+  token: config.aiInternalToken,
+  logger,
+});
+const app = createApp({ config, logger, prisma, ai });
 
 const server = app.listen(config.port, () => {
   logger.info(`API listening on http://localhost:${config.port} (${config.nodeEnv})`);

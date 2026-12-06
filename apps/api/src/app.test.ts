@@ -3,7 +3,7 @@
 import request from 'supertest';
 import { afterAll, describe, expect, it } from 'vitest';
 import { z } from 'zod';
-import { silentLogger, testConfig } from '../tests/helpers.js';
+import { silentLogger, stubAiClient, testConfig } from '../tests/helpers.js';
 import { createApp } from './app.js';
 import { AppError } from './lib/errors.js';
 import { createPrisma } from './lib/prisma.js';
@@ -15,7 +15,7 @@ const config = testConfig();
 const prisma = createPrisma(config.databaseUrl);
 
 const app = createApp(
-  { config, logger: silentLogger, prisma },
+  { config, logger: silentLogger, prisma, ai: stubAiClient() },
   {
     registerTestRoutes({ publicApi: router }) {
       router.post(
@@ -49,15 +49,32 @@ afterAll(async () => {
 });
 
 describe('GET /health', () => {
-  it('reports ok when the database is reachable', async () => {
+  it('reports ok when the database and the AI service are reachable', async () => {
     const res = await request(app).get('/health');
     expect(res.status).toBe(200);
-    expect(res.body).toMatchObject({ status: 'ok', db: 'ok' });
+    expect(res.body).toMatchObject({ status: 'ok', db: 'ok', ai: 'ok' });
+  });
+
+  it('AI service down: degraded but still 200 (non-AI features keep working)', async () => {
+    const noAi = createApp({
+      config,
+      logger: silentLogger,
+      prisma,
+      ai: stubAiClient('unavailable'),
+    });
+    const res = await request(noAi).get('/health');
+    expect(res.status).toBe(200);
+    expect(res.body).toMatchObject({ status: 'degraded', db: 'ok', ai: 'unavailable' });
   });
 
   it('reports degraded with 503 when the database is unreachable', async () => {
     const deadPrisma = createPrisma('postgresql://nobody:nothing@127.0.0.1:1/none');
-    const deadApp = createApp({ config, logger: silentLogger, prisma: deadPrisma });
+    const deadApp = createApp({
+      config,
+      logger: silentLogger,
+      prisma: deadPrisma,
+      ai: stubAiClient(),
+    });
     const res = await request(deadApp).get('/health');
     expect(res.status).toBe(503);
     expect(res.body).toMatchObject({ status: 'degraded', db: 'unavailable' });

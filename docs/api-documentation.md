@@ -509,8 +509,8 @@ In-memory store (single Node instance, architecture § 8).
 | Identity | `userId` (and `subjectId` where relevant) are **in the body**, set by Node. Python **trusts them and never accepts them from anywhere else** |
 | Timeouts (Node side) | Sync calls 120 s · streams: 30 s to the first token, 60 s maximum gap between tokens · analytics 30 s |
 | Retries (Node side) | **None** for generation (costly, not idempotent) · **1 retry** for pure analytics on connection errors |
-| Busy model | Python returns `503 { code: "AI_BUSY" }` with `Retry-After` if the interactive queue is longer than 3 requests. Node passes it through |
-| Errors | Same error body as § 4.1. Python codes: `MODEL_UNAVAILABLE`, `AI_BUSY`, `MODEL_OUTPUT_INVALID` (still invalid after the retry), `INPUT_TOO_LARGE`, `VALIDATION_FAILED`, `INTERNAL` |
+| Busy model | Python returns `503 { code: "AI_BUSY" }` with `Retry-After: 10` if more than `MAX_INTERACTIVE_QUEUE` (default 3) interactive requests are already waiting. Node passes it through |
+| Errors | Same error body as § 4.1. Python codes: `MODEL_UNAVAILABLE` (503), `AI_BUSY` (503), `MODEL_OUTPUT_INVALID` (**502**: still invalid after the retry; the model, not the caller, failed), `INPUT_TOO_LARGE`, `VALIDATION_FAILED` (400), `NOT_FOUND`, `INTERNAL` (500) |
 | Mock mode | With `AI_MODE=mock`, **every endpoint returns realistic fixed data of the same shape**, quickly and without loading models (AD-13) |
 | Versioning | Path prefix `/v1`. The `promptVersion` and `model` used are returned in every generation response |
 
@@ -580,7 +580,7 @@ SSE events: `token { text }` … then `done { answer, grounding, citations[], ge
 { "userId": "…", "subjectId": "…", "topic": { "id": "…", "title": "…", "objectives": [] },
   "diagramType": "flowchart", "explanationLevel": "BEGINNER", "useRetrieval": true }
 ```
-→ `{ "diagram": DiagramSpec, "warnings": ["possibly off-topic"], "generation": {} }`, or `422 MODEL_OUTPUT_INVALID` if validation still fails after the retry (the UI then shows no diagram).
+→ `{ "diagram": DiagramSpec, "warnings": ["possibly off-topic"], "generation": {} }`, or `502 MODEL_OUTPUT_INVALID` if validation still fails after the retry (the UI then shows no diagram).
 
 **`POST /v1/quiz/generate`**: sync for ≤ 5 questions, otherwise run as a job (same payload)
 ```json
@@ -639,7 +639,7 @@ SSE events: `token { text }` … then `done { answer, grounding, citations[], ge
 
 **`POST /v1/analytics/pyq-report`**, **`/v1/analytics/priority`**, **`/v1/analytics/clusters`**: **pure functions**, with no database access and no LLM except cluster labels. Inputs are the confirmed papers, questions (with topics, marks, choice groups), topics, units, emphasis signals and weights, exactly as defined in [03-exam-intelligence.md § 4–6](modules/03-exam-intelligence.md#4-counting-rules-the-foundation-of-every-statistic). Outputs are the report and the scores **with components and evidence**. Each output includes `algorithmVersion`.
 
-**`GET /health`** → `{ status: "ok" | "degraded", mode: "live" | "mock", model: { name, loaded }, embeddings: { loaded }, database: "ok" | "error", queue: { interactive: 0, background: 2 } }`.
+**`GET /health`** → `{ status: "ok" | "degraded", mode: "live" | "mock", model: { name, available, loaded }, embeddings: { loaded }, database: "ok" | "error" | "skipped", queue: { interactive: 0, background: 2 } }`. `available` = Ollama answers and has the model; `loaded` = it is in memory now (false while the startup warm-up runs). `database` is `"skipped"` until Phase 3 gives Python a database connection. **HTTP 503 when the model is unavailable** in live mode, otherwise 200. Like every route, it needs `X-Internal-Token`. Implemented in Phase 1 step 7; the exact schema is `AiHealth` in `packages/contracts`.
 
 ### 8.4 Job payloads and results (stored in `processing_jobs`)
 
@@ -714,6 +714,7 @@ flowchart LR
 | 2026-12-05 | Initial draft (conventions, Phases 1–5 in full, internal API) |
 | 2026-12-06 | Phase 1 auth/profile implemented. Clarifications: refresh cookie is named `tutor_rt`; `/auth/refresh` and `/auth/logout` return **403 `FORBIDDEN`** when `Origin` is missing or wrong; a failed refresh also clears the cookie; logout ends only the current login (token family), not other devices; unknown `/api/v1/*` paths return **401** without a token (the protected router authenticates first) and 404 with one; access tokens carry `iss: ai-tutor-api`, `aud: ai-tutor-web`; `PUT /profile` requires every editable field, rejects `maxDailyStudyMinutes < preferredSessionMinutes`, and `explanationLanguage` must look like `en` or `en-IN`; empty `institution`/`degreeProgram` are stored as `null`. In Phase 1, onboarding completion only requires `degreeProgram` (`details.missing = ["degreeProgram"]`); the course/subject requirement is added in Phase 2 |
 | 2026-12-06 | Contract fix: `CurrentUser.profile` is now `Profile \| null` at the field. Before, `.nullable()` had made the shared `Profile` component itself nullable, so `GET`/`PUT /profile` were wrongly typed as possibly `null` (found by the web app's type check). A contract test now rejects top-level nullable components |
+| 2026-12-06 | Phase 1 step 7, AI service skeleton. **Python `GET /health`** (§ 8.3): `model.available` added, `database: "skipped"` until Phase 3, **503 when the model is unavailable**; no `/docs` or `/openapi.json` routes (the contract is `packages/contracts/ai.openapi.json`). In live mode, the service asks Ollama to load the model at startup (a cold load took 124 s once, longer than the 120 s generation timeout). **`AI_BUSY`** carries `Retry-After: 10`. **`MODEL_OUTPUT_INVALID` is HTTP 502** (was 422 for `/v1/diagrams`): the model failed, not the request. Structured prompts include the JSON Schema text as well as Ollama's `format` (ai-architecture § 2.6). **Node `GET /health`** gains `ai: "ok" \| "unavailable"`; it returns 503 only when the database is down, and the AI service being down gives `status: "degraded"` with HTTP 200 (the app still works without the tutor) |
 
 ---
 

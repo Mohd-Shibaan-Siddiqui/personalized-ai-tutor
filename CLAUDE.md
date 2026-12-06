@@ -7,7 +7,7 @@ Full original brief: `prompt.txt`. Approved designs (v1.0, 2026-12-05): `docs/`.
 A three-member semester project: an AI tutor and academic productivity system for college students. It has four integrated modules (Learn From Scratch, Study & Practice, Exam Intelligence, Study Planner) built on **one shared student knowledge model**, one topic hierarchy and one document/RAG pipeline. It is **not** a PDF chatbot, a generic LMS or a to-do app.
 
 ## Current phase
-Design approved. **No code exists yet.** Next: the Phase 1 implementation plan, **presented for approval before any code**. Status: `docs/module-status.md`.
+**Phase 1 (foundation)** per `docs/phase-plans/phase-1-plan.md`, built step by step on branch `feature/phase1-foundation`; each step is approved before it starts. Steps 1–7 are done (tooling, DB, auth/profile API, contracts, web app, AI service skeleton + bake-off harness). Next: step 8 (CI + Playwright E2E). Status: `docs/module-status.md`.
 
 ## How to work (rules from the brief)
 - **Plan before implementing** every major feature (requirements, dependencies, DB changes, APIs, UI, AI integration, edge cases). **Wait for approval** before major architectural changes.
@@ -36,7 +36,7 @@ Design approved. **No code exists yet.** Next: the Phase 1 implementation plan, 
 - AI-extracted structure (syllabus topics, PYQ questions) is a **draft until the student confirms it**. Only confirmed data feeds analytics.
 
 ## AI rules (`docs/ai-architecture.md`)
-- Every structured LLM output is requested as JSON, **validated with Pydantic**, retried once with errors, and otherwise fails visibly.
+- Every structured LLM output is requested as JSON, **validated with Pydantic**, retried once with errors, and otherwise fails visibly (`502 MODEL_OUTPUT_INVALID`). The JSON Schema goes **both** into Ollama's `format` and into the prompt text: `format` alone ignored rules like regex patterns (measured; ai-architecture § 2.6).
 - **Citations are verified in code** against the chunks actually retrieved. Every answer carries a grounding label (`DOCUMENT` / `GENERAL` / `MIXED`).
 - **Numbers and "why" explanations come from code**, never from the LLM ("appeared in 4 of 5 papers").
 - Probable questions are always labelled *"Pattern-informed probable practice question"* with a certainty level. Hype phrases are filtered out.
@@ -54,7 +54,8 @@ Design approved. **No code exists yet.** Next: the Phase 1 implementation plan, 
 - Endpoint checklist: `docs/api-documentation.md` § 10. Definition of Done: `docs/development-roadmap.md` § 7.3.
 - **Node API structure** (`apps/api/src`): each feature is `modules/<name>/` with `*.schemas.ts` (Zod, **`z.strictObject`**), `*.service.ts` (logic + Prisma, created by a `create…Service(deps)` factory), `*.routes.ts` (HTTP only). Mount routers that need login on **`protectedApi`** in `app.ts` (it runs `authenticate()` first). Responses are built field by field with DTO functions typed by a **strict Zod response schema** (`.meta({ id })`), never by returning a Prisma row. Document every endpoint in `src/openapi/document.ts`. Throw `AppError(code, message)` for expected errors.
 - **Web app** (`apps/web/src`): call the API only through `api` + `unwrap` from `lib/apiClient.ts` (typed by `@ai-tutor/contracts`; adds the token, refreshes once on 401). The access token stays **in memory** (`lib/authSession.ts`), never in storage. Redirects after login/logout/onboarding happen only in `app/guards.tsx`. Every new endpoint gets an **MSW handler** in `src/mocks/handlers/` typed with the contract types (used by both `dev:web:mock` and the unit tests).
-- **Tests** (`apps/api`): integration tests use the `ai_tutor_test` DB via `tests/helpers.ts` (bcrypt cost 4). Add every new protected endpoint to `PROTECTED` in `tests/api/security.test.ts`.
+- **Tests** (`apps/api`): integration tests use the `ai_tutor_test` DB via `tests/helpers.ts` (bcrypt cost 4). Add every new protected endpoint to `PROTECTED` in `tests/api/protected-endpoints.ts` (used by the security and contract tests).
+- **AI service** (`services/ai`, Python 3.12 via **uv**): `app/main.py` `create_app(settings, services)` (a factory: run with `--factory`); `app/core/` (settings, errors, request IDs, token check, logging); `app/schemas/` (Pydantic models inherit **`CamelModel`**: camelCase JSON, `extra=forbid`); `app/llm/` (`LLMProvider` protocol, `OllamaProvider`, `MockProvider`, `InferenceScheduler`); `app/embeddings/`; `app/api/` (routers). Every route needs `X-Internal-Token` (set on the app). Raise `AppError` for expected errors. Call the model **only through `services.scheduler.slot(priority)`** (one inference at a time) and use `generate_structured()` for JSON, which validates and retries once. Tests run in mock mode (`tests/conftest.py`); **Ruff and strict mypy must pass**. Node calls Python only via `apps/api/src/integrations/ai/aiClient.ts` (typed by `AiPaths` from the contracts).
 
 ## Repository layout and ownership
 `apps/web` (Member 1) · `apps/api` (Member 2) · `services/ai` (Member 3) · `packages/contracts` (shared; the other side reviews) · `docs/` (all) · `infra/db/init` (DB roles). Member assignment: pending (roadmap D23).
@@ -72,7 +73,8 @@ Root (Windows PowerShell or any shell; Docker Desktop must be running):
 - **Prisma 7:** config in `apps/api/prisma.config.ts`; the client is generated into `apps/api/src/generated/` (git-ignored) and uses the `pg` driver adapter. Relative imports in `apps/api` end in `.js`.
 - Dependency install scripts must be approved (`allowScripts` in the root `package.json`).
 
-- `npm run contracts:generate` after changing any request/response schema or `apps/api/src/openapi/document.ts`; commit `packages/contracts/*`. `npm run contracts:check` (CI) fails if they're stale.
+- `npm run contracts:generate` after changing any request/response schema, `apps/api/src/openapi/document.ts` or a Python route/Pydantic model; it writes `api.openapi.yaml` (Node) and `ai.openapi.json` (Python, via `npm run ai:openapi`) plus their TypeScript types. Commit `packages/contracts/*`. `npm run contracts:check` (CI) fails if they're stale.
+- AI service: `uv sync --directory services/ai` once · `npm run dev:ai` (port 8000, `AI_MODE=mock` by default) · `npm run test:ai` · `npm run lint:ai` (Ruff format + lint, mypy strict). `npm test` does **not** run pytest. uv/Ollama may be missing from an old terminal's PATH: open a new one. Model bake-off: `services/ai/eval/bakeoff/README.md`.
 
 - `npm run dev:web` (needs `dev:api`; Vite proxies `/api` to port 4000) · `npm run dev:web:mock` (UI against MSW mocks, no backend).
 

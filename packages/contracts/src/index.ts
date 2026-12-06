@@ -24,3 +24,14 @@ export type LoginRequest = Schemas['LoginRequest'];
 export type ErrorBody = Schemas['ErrorBody'];
 export type ErrorCode = Schemas['ErrorCode'];
 export type Health = Schemas['Health'];
+
+// ── Internal AI service (Python, services/ai): used by apps/api only ─────────────────
+export type {
+  components as AiComponents,
+  operations as AiOperations,
+  paths as AiPaths,
+} from './generated/ai.js';
+import type { components as AiComponents } from './generated/ai.js';
+
+export type AiHealth = AiComponents['schemas']['Health'];
+export type AiErrorBody = AiComponents['schemas']['ErrorBody'];

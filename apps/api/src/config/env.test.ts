@@ -4,6 +4,7 @@ import { loadConfig } from './env.js';
 const valid = {
   DATABASE_URL: 'postgresql://user:pw@localhost:5433/db',
   JWT_SECRET: 'x'.repeat(32),
+  AI_INTERNAL_TOKEN: 'y'.repeat(32),
 };
 
 describe('loadConfig', () => {
@@ -19,7 +20,16 @@ describe('loadConfig', () => {
       accessTokenTtlMinutes: 15,
       refreshTokenTtlDays: 7,
       bcryptCost: 12,
+      aiServiceUrl: 'http://127.0.0.1:8000',
+      aiInternalToken: valid.AI_INTERNAL_TOKEN,
     });
+  });
+
+  it('requires a long AI internal token', () => {
+    expect(() => loadConfig({ ...valid, AI_INTERNAL_TOKEN: 'short' })).toThrow(/AI_INTERNAL_TOKEN/);
+    expect(() => loadConfig({ ...valid, AI_INTERNAL_TOKEN: undefined })).toThrow(
+      /AI_INTERNAL_TOKEN/,
+    );
   });
 
   it('converts numbers from strings', () => {
@@ -33,6 +43,7 @@ describe('loadConfig', () => {
     expect(attempt).toThrow(/Invalid environment configuration/);
     expect(attempt).toThrow(/DATABASE_URL/);
     expect(attempt).toThrow(/JWT_SECRET/);
+    expect(attempt).toThrow(/AI_INTERNAL_TOKEN/);
     expect(attempt).toThrow(/PORT/);
     expect(attempt).toThrow(/LOG_LEVEL/);
   });

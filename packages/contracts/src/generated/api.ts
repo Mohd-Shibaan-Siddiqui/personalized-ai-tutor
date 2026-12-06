@@ -562,6 +562,8 @@ export interface components {
             status: "ok" | "degraded";
             /** @enum {string} */
             db: "ok" | "unavailable";
+            /** @enum {string} */
+            ai: "ok" | "unavailable";
             uptimeSeconds: number;
         };
         AuthSession: {

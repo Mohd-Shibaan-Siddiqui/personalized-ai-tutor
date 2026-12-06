@@ -1,8 +1,10 @@
-// GET /health: is the API up, and can it reach the database?
-// 200 when everything is reachable, 503 when a dependency is down (so monitoring and
-// the setup check see the difference). The Python AI service is added in Phase 1 step 7.
+// GET /health: is the API up, and can it reach the database and the AI service?
+// - 503 only when the DATABASE is down: then nothing works.
+// - AI service down: status "degraded" but HTTP 200, because login, profile and every
+//   non-AI screen still work (the UI shows "Tutor is offline" for AI features).
 import { Router } from 'express';
 import { z } from 'zod';
+import type { AiClient } from '../../integrations/ai/aiClient.js';
 import type { PrismaClient } from '../../lib/prisma.js';
 
 const DB_CHECK_TIMEOUT_MS = 2000;
@@ -14,6 +16,7 @@ export const healthResponse = z
   .strictObject({
     status: z.enum(['ok', 'degraded']),
     db: dependencyStatus,
+    ai: dependencyStatus,
     uptimeSeconds: z.number().int(),
   })
   .meta({ id: 'Health' });
@@ -33,17 +36,20 @@ async function checkDatabase(prisma: PrismaClient): Promise<DependencyStatus> {
   }
 }
 
-export function healthRouter(deps: { prisma: PrismaClient }): Router {
+export function healthRouter(deps: { prisma: PrismaClient; ai: AiClient }): Router {
   const router = Router();
-  router.get('/health', async (_req, res) => {
-    const db = await checkDatabase(deps.prisma);
-    const healthy = db === 'ok';
+  router.get('/health', async (req, res) => {
+    const [db, ai] = await Promise.all([
+      checkDatabase(deps.prisma),
+      deps.ai.health(req.requestId).then((result) => result.status),
+    ]);
     const body: z.infer<typeof healthResponse> = {
-      status: healthy ? 'ok' : 'degraded',
+      status: db === 'ok' && ai === 'ok' ? 'ok' : 'degraded',
       db,
+      ai,
       uptimeSeconds: Math.round(process.uptime()),
     };
-    res.status(healthy ? 200 : 503).json(body);
+    res.status(db === 'ok' ? 200 : 503).json(body);
   });
   return router;
 }

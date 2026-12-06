@@ -72,6 +72,8 @@ We won't take the choice on faith. Member 3 runs a small, repeatable benchmark (
 
 **Decision rule:** choose the best-quality model that passes the speed and memory thresholds. If no 4B model passes on the weakest laptop, use the 2B fallback for that machine. Results are recorded in `docs/model-evaluation.md`.
 
+**Implemented** in Phase 1 step 7: `services/ai/eval/bakeoff/` (`run_bakeoff.py`, the prompt sets, `make_rating_sheet.py` for blind rating; how to run it is in its `README.md`). Grading agreement waits for Phase 5, when there are evaluation prompts and teacher-marked answers.
+
 ### 2.5 Memory: where the numbers come from
 
 The LLM's memory has two parts: **weights** (fixed) and **KV cache** (grows with context length).
@@ -109,6 +111,8 @@ For Qwen3-4B (36 layers, 8 key/value heads, head size 128), the KV cache per tok
 | Question generation | 0.6–0.8 | 8,192 | Schema-constrained JSON |
 
 Schema-constrained output makes valid JSON much more likely, but **it does not guarantee meaningful content**. Pydantic validation and the semantic checks below still always run.
+
+**The schema also goes into the prompt** (`json_instruction()` in `app/llm/ollama_provider.py`). `format` forces the structure (keys and types) but not every rule: a regex `pattern`, for example, was ignored, and the model can only follow rules it can read. Measured on 2026-12-06 with `qwen3:4b-instruct-2507`: diagram answers whose node ids must match `^n\d+$` were valid **0/3** with `format` only and **3/3** with the schema also in the prompt. The cost is a few hundred prompt tokens per structured call.
 
 **Provider interface** (`services/ai/app/llm/`):
 

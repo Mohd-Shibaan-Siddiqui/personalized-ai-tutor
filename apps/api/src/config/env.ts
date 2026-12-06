@@ -21,6 +21,9 @@ const envSchema = z.object({
   REFRESH_TOKEN_TTL_DAYS: z.coerce.number().int().min(1).max(30).default(7),
   // bcrypt work factor. 12 in real use; tests lower it to keep them fast.
   BCRYPT_COST: z.coerce.number().int().min(4).max(15).default(12),
+  // The internal Python AI service (localhost only) and the secret both sides share.
+  AI_SERVICE_URL: z.url().default('http://127.0.0.1:8000'),
+  AI_INTERNAL_TOKEN: z.string().min(32, 'must be at least 32 characters (use npm run setup:env)'),
 });
 
 export type Config = {
@@ -33,6 +36,8 @@ export type Config = {
   accessTokenTtlMinutes: number;
   refreshTokenTtlDays: number;
   bcryptCost: number;
+  aiServiceUrl: string;
+  aiInternalToken: string;
 };
 
 /** Validates an environment object (pure: easy to test with fake values). */
@@ -60,5 +65,7 @@ export function loadConfig(env: NodeJS.ProcessEnv): Config {
     accessTokenTtlMinutes: e.ACCESS_TOKEN_TTL_MINUTES,
     refreshTokenTtlDays: e.REFRESH_TOKEN_TTL_DAYS,
     bcryptCost: e.BCRYPT_COST,
+    aiServiceUrl: e.AI_SERVICE_URL,
+    aiInternalToken: e.AI_INTERNAL_TOKEN,
   };
 }

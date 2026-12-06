@@ -1,7 +1,7 @@
 # Module Status
 
 > Updated at the end of every phase and on integration Fridays (development-roadmap § 7.2).
-> **Last updated:** 2026-12-05 · **Current phase:** design complete, **Phase 1 plan next** (needs approval before coding)
+> **Last updated:** 2026-12-06 · **Current phase:** Phase 1 (foundation), steps 1–7 done; step 8 (CI + Playwright E2E) next
 
 **Legend:** ✅ done · 🟡 in progress · ⬜ not started · ⛔ blocked · ✂️ cut (see roadmap § 8)
 
@@ -24,7 +24,7 @@
 | `setup-guide.md` | ✅ v1.0 (pre-implementation) | Commands finalized in Phase 1 |
 | `CLAUDE.md` | ✅ v1.0 | Commands section filled in Phase 1 |
 | `phase-plans/phase-1-plan.md` | ✅ approved 2026-12-05 | Foundation: auth slice, AI skeleton, CI, bake-off, Prisma spike |
-| `model-evaluation.md` | ⬜ | Created in Week 2 (bake-off) |
+| `model-evaluation.md` | 🟡 | Harness smoke-tested 2026-12-06; full bake-off and model decision pending |
 
 ## 2. Pending information (not decisions; they only need facts)
 
@@ -39,7 +39,7 @@
 | Phase | Scope | Frontend | Backend | AI/ML | Tests | Golden-path step |
 |---|---|---|---|---|---|---|
 | 0 | Setup, bake-off, collect PYQs | 🟡 | 🟡 | 🟡 | — | — |
-| 1 | Foundation: repo, CI, auth, profile | ⬜ | ⬜ | ⬜ | ⬜ | 1 |
+| 1 | Foundation: repo, CI, auth, profile | 🟡 | 🟡 | 🟡 | 🟡 | 1 |
 | 2 | Academic structure, syllabus extraction | ⬜ | ⬜ | ⬜ | ⬜ | 2 |
 | 3 | Documents, ingestion, RAG | ⬜ | ⬜ | ⬜ | ⬜ | 3 |
 | 4 | Learn From Scratch, diagrams | ⬜ | ⬜ | ⬜ | ⬜ | 4 |
@@ -101,3 +101,4 @@
 | 2026-12-06 | Phase 1 step 4 done: auth (register, login, refresh rotation with reuse detection, logout, me) and profile (GET/PUT, onboarding complete) APIs; jose HS256 tokens, httpOnly SameSite=Strict cookie, Origin check, per-IP+email rate limits, timing-safe login, strict Zod schemas, protected router. 106 tests passing; 3 mutation checks caught; manual curl flow against the dev server verified |
 | 2026-12-06 | Phase 1 step 5 done (Node side): Zod response schemas, OpenAPI 3.1 generation (`packages/contracts/api.openapi.yaml`), TypeScript types via openapi-typescript (own TypeScript 5.9 in `packages/contracts`), `contracts:generate` / `contracts:check`, contract tests validating every response. 114 tests passing. Python side (`ai.openapi.json`) follows in step 7 |
 | 2026-12-06 | Phase 1 step 6 done: React app (Vite 8, React 19, React Router 8, TanStack Query, React Hook Form + Zod, Tailwind 4). Login/register, session restore on reload, in-memory access token with single-flight refresh (Web Locks across tabs) and one retry on 401, route guards with open-redirect-safe `returnTo`, onboarding wizard (steps 1 and 4; 2 and 3 placeholders), dashboard shell with phase-tagged module links, Settings. MSW mocks shared by `dev:web:mock` and tests. 36 web tests; 5 mutation checks caught; golden path verified through the Vite proxy against the real API. **Not yet verified by clicking in a real browser** (no browser tool in this session; Playwright E2E is step 8) |
+| 2026-12-06 | Phase 1 step 7 done: Python AI service skeleton in `services/ai` (FastAPI app factory, `X-Internal-Token` on every route, request IDs, JSON logs, camelCase Pydantic models, Ollama and mock LLM providers with schema-validated structured output and one retry, priority scheduler with concurrency 1 and `AI_BUSY`, mock 384-dim embeddings, `/health`, startup warm-up). `ai.openapi.json` + types in `packages/contracts`; Node `aiClient` and `ai` field in Node `/health` (degraded, still 200, when Python is down); `setup:env` syncs the token; root `dev:ai`, `test:ai`, `lint:ai`. Model bake-off harness in `services/ai/eval/bakeoff/`, smoke-tested on qwen3-4b-instruct (41.8 tok/s, TTFT 1.4 s, JSON 6/6, peak RAM 11.0 GB; `docs/model-evaluation.md`). The smoke run found that Ollama's `format` alone ignored a regex rule (diagrams 0/3 valid); the schema now also goes into the prompt (3/3). 34 Python tests (Ruff + strict mypy clean), 8 Python mutation checks caught; 122 API + 36 web tests. End to end: token required, Node request ID in Python's log, no token in either log, Python bound to 127.0.0.1 only. **Full bake-off not yet run** (needs ~1 h with other apps closed). `npm test` does not run pytest (use `npm run test:ai`; CI runs both from step 8) |
