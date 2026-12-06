@@ -249,16 +249,15 @@ def write_summary(folder: Path, meta: dict[str, Any], results: list[dict[str, An
     lines = [
         f"# Bake-off run `{meta['label']}` ({meta['started']})",
         "",
-        f"Machine: {meta['machine']} · RAM {meta['total_ram_gb']} GB · baseline in use before "
-        f"loading models {meta['baseline_ram_gb']} GB · Ollama {meta['ollama_version']} · "
-        f"num_ctx {NUM_CTX}",
+        f"Machine: {meta['machine']} · RAM {meta['total_ram_gb']} GB · "
+        f"Ollama {meta['ollama_version']} · num_ctx {NUM_CTX}",
         "",
         f"Thresholds: speed ≥ {MIN_TOKENS_PER_SECOND} tok/s · TTFT ≤ {MAX_TTFT_SECONDS} s · "
         f"JSON ≥ {MIN_JSON_VALIDITY:.0%} · peak system RAM ≤ {MAX_SYSTEM_RAM_GB} GB",
         "",
-        "| Model | Load (s) | Speed (tok/s) | TTFT (s) | Prompt tok | JSON valid | Peak RAM (GB) "
-        "| RAM added (GB) | Model size / on GPU | Verdict |",
-        "|---|---|---|---|---|---|---|---|---|---|",
+        "| Model | Load (s) | Speed (tok/s) | TTFT (s) | Prompt tok | JSON valid "
+        "| RAM before (GB) | RAM added (GB) | Peak RAM (GB) | Model size / on GPU | Verdict |",
+        "|---|---|---|---|---|---|---|---|---|---|---|",
     ]
     for r in results:
         v = r["verdict"]
@@ -267,14 +266,16 @@ def write_summary(folder: Path, meta: dict[str, Any], results: list[dict[str, An
             f"| {r['tokens_per_second']} ({mark[v['speed']]}) "
             f"| {r['ttft_seconds']} ({mark[v['ttft']]}) | {r['prompt_tokens']} "
             f"| {r['json_valid']}/{r['json_total']} ({mark[v['json']]}) "
-            f"| {r['peak_system_ram_gb']} ({mark[v['memory']]}) | {r['ram_added_gb']} "
+            f"| {r['baseline_ram_gb']} | {r['ram_added_gb']} "
+            f"| {r['peak_system_ram_gb']} ({mark[v['memory']]}) "
             f"| {r.get('model_size_gb', '?')} GB / {r.get('on_gpu_percent', '?')}% "
             f"| {'passes' if all(x is not False for x in v.values()) else 'fails'} |"
         )
     lines += [
         "",
-        "Peak RAM is system-wide (everything running). If it fails, compare RAM added with "
-        "the baseline, close other programs (Docker Desktop's VM, browsers) and re-run.",
+        "Peak RAM is system-wide: RAM before (other programs, measured per model after "
+        "unloading the previous one) + RAM added (the model). If it fails, look at RAM before, "
+        "close other programs (Docker Desktop's VM, browsers) and re-run.",
         "",
         "Quality is not in this table: rate `explanations.jsonl` blind with "
         "`make_rating_sheet.py`, then apply the decision rule in ai-architecture § 2.4.",
@@ -318,8 +319,7 @@ def main() -> None:
     for model in args.models:
         print(f"\n== {model}")
         unload_all(client)
-        baseline = psutil.virtual_memory().used
-        meta["baseline_ram_gb"] = round(baseline / GB, 2)
+        baseline = psutil.virtual_memory().used  # per model: other programs change
         with MemorySampler() as memory:
             print("  speed (400-token explanation, includes the model load) ...")
             result: dict[str, Any] = {"model": model, **measure_speed(client, model)}
@@ -333,6 +333,7 @@ def main() -> None:
         result["peak_system_ram_gb"] = round(memory.peak_used / GB, 2)
         # What loading and running the model added; the rest was other programs.
         result["ram_added_gb"] = round((memory.peak_used - baseline) / GB, 2)
+        result["baseline_ram_gb"] = round(baseline / GB, 2)
         result["verdict"] = verdict(result)
         results.append(result)
         print(

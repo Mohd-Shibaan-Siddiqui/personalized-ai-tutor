@@ -24,7 +24,7 @@
 | `setup-guide.md` | ✅ v1.0 (pre-implementation) | Commands finalized in Phase 1 |
 | `CLAUDE.md` | ✅ v1.0 | Commands section filled in Phase 1 |
 | `phase-plans/phase-1-plan.md` | ✅ approved 2026-12-05 | Foundation: auth slice, AI skeleton, CI, bake-off, Prisma spike |
-| `model-evaluation.md` | 🟡 | Harness smoke-tested 2026-12-06; full bake-off and model decision pending |
+| `model-evaluation.md` | 🟡 | Full bake-off measured 2026-12-06: qwen3.5:4b passes speed/TTFT/JSON (30/30), current default qwen3:4b-instruct fails JSON (27/30); 4B models exceed 11 GB only with ~8 GB of other apps open. Provisional pick qwen3.5:4b; **blind quality rating by two members pending** |
 
 ## 2. Pending information (not decisions; they only need facts)
 

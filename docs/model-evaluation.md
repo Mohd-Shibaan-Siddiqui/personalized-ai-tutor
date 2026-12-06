@@ -1,7 +1,7 @@
 # Model Evaluation
 
 > Results of the model bake-off (ai-architecture § 2.4). Harness and how to run it: `services/ai/eval/bakeoff/README.md`.
-> **Status:** harness built and smoke-tested (2026-12-06). **The full bake-off has not been run yet**, so no model has been chosen. `LLM_MODEL` stays `qwen3:4b-instruct-2507-q4_K_M` until it has.
+> **Status:** full bake-off measured 2026-12-06 (q8_0 KV cache). **Blind quality rating pending** (two members), so the default model is not confirmed yet; § 4 gives the provisional recommendation. `LLM_MODEL` stays `qwen3:4b-instruct-2507-q4_K_M` until the team decides.
 
 ## 1. Test machine (lead laptop)
 
@@ -29,18 +29,40 @@ What we learned:
 4. **Explanations can be long.** One advanced explanation hit the old 700-token cap. The cap is now 1,500 tokens, and the harness flags answers that still hit it (`CUT OFF`; a column in the rating sheet), so raters don't mark a model down for a cut-off answer.
 5. **A cold load can be very slow.** The first live load after a reboot once took 124 s (it reads 2.5 GB from disk). Later loads took 6–8 s. The AI service therefore loads the model at startup (api-documentation § 11).
 
-## 3. Full bake-off (to do, Member 3)
+## 3. Full bake-off (2026-12-06, q8_0 KV cache)
 
-- [ ] Close other heavy apps; note what stays open (Docker Desktop is needed later, so measure once with and once without it if RAM fails).
-- [ ] `run_bakeoff --label q8_0`: all 3 models, all 30 structured + 15 explanation prompts.
-- [ ] Switch Ollama to `f16`, run `--label f16` (KV-cache comparison; README).
-- [ ] `make_rating_sheet`; two members rate blind; join with the answer key.
-- [ ] Fill in the tables below and the decision; set `LLM_MODEL` in `services/ai/.env.example`.
+All 3 models, 30 structured prompts (10 diagram, 10 quiz, 10 rubric), 15 explanations, `num_ctx` 8192. Raw data: `services/ai/eval/bakeoff/results/20261206-064125-q8_0/` on the lead laptop (git-ignored).
 
-| Model | KV cache | Load (s) | Speed (tok/s) | TTFT (s) | JSON valid | Peak RAM (GB) | Quality (avg 1–5) | Factual errors | Verdict |
+| Model | Load | Speed | TTFT (~2,700-token prompt) | JSON valid (first try) | RAM before | RAM added | Peak RAM | In memory | Verdict |
 |---|---|---|---|---|---|---|---|---|---|
-| `qwen3:4b-instruct-2507-q4_K_M` | q8_0 | | | | /30 | | | | |
-| `qwen3.5:4b` | q8_0 | | | | /30 | | | | |
-| `qwen3.5:2b` | q8_0 | | | | /30 | | | | |
+| `qwen3:4b-instruct-2507-q4_K_M` | 9.6 s | 41.4 tok/s ✅ | 1.48 s ✅ | **27/30 = 90 % ❌** | 8.88 GB | 2.78 GB | 11.66 GB ❌ | 3.61 GB, 100 % GPU | fails |
+| `qwen3.5:4b` | 7.8 s | **46.0 tok/s** ✅ | 2.24 s ✅ | **30/30** ✅ | 8.16 GB | 3.39 GB | 11.55 GB ❌ | 3.13 GB, 100 % GPU | fails (memory only) |
+| `qwen3.5:2b` | 7.2 s | 56.3 tok/s ✅ | 0.65 s ✅ | 30/30 ✅ | 6.93 GB | 3.47 GB | 10.40 GB ✅ | 2.31 GB, 100 % GPU | passes |
 
-**Decision:** _pending_
+"RAM before" is everything else running, measured for each model after unloading the previous one; "RAM added" is what loading and using the model added. Average time per structured answer: 7.6 s, 6.1 s and 4.0 s.
+
+### What the numbers say
+
+1. **Speed is not the constraint.** All three models fit entirely in the 6 GB of VRAM and run at 5–7× the 8 tok/s threshold. A 2,700-token RAG prompt starts answering in about 2 s or less.
+2. **The current default fails JSON validity.** `qwen3:4b-instruct` was valid 27/30 times on the first try (needs ≥ 95 %). All 3 failures were diagrams: edges pointing to nodes that don't exist (`n8`, or `n16`–`n21` after a 15-node list) and one node id breaking the `^n\d+$` pattern. In the product, the retry with the validation errors would probably fix some of these (not measured), but the rule is first-try validity. Both qwen3.5 models were 30/30.
+3. **The memory "failures" are the other programs, not the models.** The models add only 2.8–3.5 GB of system RAM, because their weights sit in VRAM. What pushes the 4B runs over 11 GB is 8–9 GB already in use: Chrome (≈ 1.5 GB), VS Code, desktop chat apps and Windows itself. With nothing loaded, this laptop sits at ≈ 7.8 GB in normal use. Students will always have a browser open (the tutor runs in one), so this is a real, not artificial, situation: on an 11.7 GB machine, a 4B model plus a normal desktop is right at the limit, and Windows starts paging.
+4. **qwen3:4b-instruct is the most verbose:** 3 of 15 explanations hit the 1,500-token cap (≈ 730 words on average), against 1 for qwen3.5:4b (≈ 585 words) and none for the 2B (≈ 620 words). Raters should judge whether the length helps or hurts.
+
+## 4. Decision
+
+**Provisional recommendation: `qwen3.5:4b` as the new default**, if the blind rating does not show it clearly worse than the alternatives. It is the only 4B model that passes JSON validity (30/30), and it is faster than the current default. Keep `qwen3.5:2b` as the documented fallback for weaker machines, or for when this laptop runs out of memory (a decision rule from ai-architecture § 2.4).
+
+**Not decided yet**, because the rule puts quality first, and quality needs humans:
+
+- [ ] Two members rate `services/ai/eval/bakeoff/ratings/2026-12-06-q8_0/rating_sheet.csv` (45 answers, model names hidden): correctness, clarity and level fit, 1–5 each, and mark any factual error. **Don't open the answer key.**
+- [ ] Whoever compiles the scores joins the sheets with `answer_key.csv` (only on the lead laptop, in the run folder above; `make_rating_sheet.py --seed 20261206` on the same `explanations.jsonl` recreates the identical shuffle) and fills in the table below.
+- [ ] Decide, then set `LLM_MODEL` in `services/ai/.env.example` and the model lines in `CLAUDE.md`.
+
+| Model | Correctness | Clarity | Level fit | Factual errors | Average |
+|---|---|---|---|---|---|
+| `qwen3:4b-instruct-2507-q4_K_M` | | | | | |
+| `qwen3.5:4b` | | | | | |
+| `qwen3.5:2b` | | | | | |
+
+**Not measured, by team decision (2026-12-06):** the KV-cache comparison (q8_0 against f16). q8_0 stays, as set in setup-guide § 4.1: it already passes speed and TTFT by a wide margin, and it uses less memory, which is the tight resource. To measure it later, see `services/ai/eval/bakeoff/README.md`.
+**Deferred to Phase 5:** grading agreement (needs teacher-marked answers).
