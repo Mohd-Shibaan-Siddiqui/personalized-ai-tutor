@@ -12,6 +12,7 @@ test-results/
 package-lock.json
 packages/contracts/src/generated/
 packages/contracts/*.openapi.*
+packages/contracts/fixtures/syllabus-draft.json
 **/prisma/migrations/
 apps/api/src/generated/
 

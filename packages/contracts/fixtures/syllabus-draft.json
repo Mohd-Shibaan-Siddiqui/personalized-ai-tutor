@@ -1,0 +1,759 @@
+{
+  "units": [
+    {
+      "id": "tmp-1",
+      "unitNumber": 1,
+      "title": "Introduction",
+      "topics": [
+        {
+          "id": "tmp-2",
+          "title": "Database-System Applications",
+          "position": 0,
+          "learningObjectives": [],
+          "estimatedMinutes": null,
+          "difficulty": null,
+          "syllabusWeight": 1.0,
+          "source": "EXTRACTED",
+          "children": []
+        },
+        {
+          "id": "tmp-3",
+          "title": "Purpose of Database Systems",
+          "position": 1,
+          "learningObjectives": [],
+          "estimatedMinutes": null,
+          "difficulty": null,
+          "syllabusWeight": 1.0,
+          "source": "EXTRACTED",
+          "children": []
+        },
+        {
+          "id": "tmp-4",
+          "title": "View of Data",
+          "position": 2,
+          "learningObjectives": [],
+          "estimatedMinutes": null,
+          "difficulty": null,
+          "syllabusWeight": 1.0,
+          "source": "EXTRACTED",
+          "children": [
+            {
+              "id": "tmp-5",
+              "title": "Data Abstraction",
+              "position": 0,
+              "learningObjectives": [],
+              "estimatedMinutes": null,
+              "difficulty": null,
+              "syllabusWeight": 1.0,
+              "source": "EXTRACTED",
+              "children": []
+            },
+            {
+              "id": "tmp-6",
+              "title": "Instances and Schemas",
+              "position": 1,
+              "learningObjectives": [],
+              "estimatedMinutes": null,
+              "difficulty": null,
+              "syllabusWeight": 1.0,
+              "source": "EXTRACTED",
+              "children": []
+            },
+            {
+              "id": "tmp-7",
+              "title": "Data Models",
+              "position": 2,
+              "learningObjectives": [],
+              "estimatedMinutes": null,
+              "difficulty": null,
+              "syllabusWeight": 1.0,
+              "source": "EXTRACTED",
+              "children": []
+            }
+          ]
+        },
+        {
+          "id": "tmp-8",
+          "title": "Database Languages",
+          "position": 3,
+          "learningObjectives": [],
+          "estimatedMinutes": null,
+          "difficulty": null,
+          "syllabusWeight": 1.0,
+          "source": "EXTRACTED",
+          "children": [
+            {
+              "id": "tmp-9",
+              "title": "DDL",
+              "position": 0,
+              "learningObjectives": [],
+              "estimatedMinutes": null,
+              "difficulty": null,
+              "syllabusWeight": 1.0,
+              "source": "EXTRACTED",
+              "children": []
+            },
+            {
+              "id": "tmp-10",
+              "title": "DML",
+              "position": 1,
+              "learningObjectives": [],
+              "estimatedMinutes": null,
+              "difficulty": null,
+              "syllabusWeight": 1.0,
+              "source": "EXTRACTED",
+              "children": []
+            }
+          ]
+        },
+        {
+          "id": "tmp-11",
+          "title": "Database Architecture",
+          "position": 4,
+          "learningObjectives": [],
+          "estimatedMinutes": null,
+          "difficulty": null,
+          "syllabusWeight": 1.0,
+          "source": "EXTRACTED",
+          "children": []
+        },
+        {
+          "id": "tmp-12",
+          "title": "Database Users and Administrators",
+          "position": 5,
+          "learningObjectives": [],
+          "estimatedMinutes": null,
+          "difficulty": null,
+          "syllabusWeight": 1.0,
+          "source": "EXTRACTED",
+          "children": []
+        }
+      ]
+    },
+    {
+      "id": "tmp-13",
+      "unitNumber": 2,
+      "title": "Relational Model and SQL",
+      "topics": [
+        {
+          "id": "tmp-14",
+          "title": "Structure of Relational Databases",
+          "position": 0,
+          "learningObjectives": [],
+          "estimatedMinutes": null,
+          "difficulty": null,
+          "syllabusWeight": 1.0,
+          "source": "EXTRACTED",
+          "children": []
+        },
+        {
+          "id": "tmp-15",
+          "title": "Database Schema",
+          "position": 1,
+          "learningObjectives": [],
+          "estimatedMinutes": null,
+          "difficulty": null,
+          "syllabusWeight": 1.0,
+          "source": "EXTRACTED",
+          "children": []
+        },
+        {
+          "id": "tmp-16",
+          "title": "Keys",
+          "position": 2,
+          "learningObjectives": [],
+          "estimatedMinutes": null,
+          "difficulty": null,
+          "syllabusWeight": 1.0,
+          "source": "EXTRACTED",
+          "children": [
+            {
+              "id": "tmp-17",
+              "title": "Super key",
+              "position": 0,
+              "learningObjectives": [],
+              "estimatedMinutes": null,
+              "difficulty": null,
+              "syllabusWeight": 1.0,
+              "source": "EXTRACTED",
+              "children": []
+            },
+            {
+              "id": "tmp-18",
+              "title": "Candidate key",
+              "position": 1,
+              "learningObjectives": [],
+              "estimatedMinutes": null,
+              "difficulty": null,
+              "syllabusWeight": 1.0,
+              "source": "EXTRACTED",
+              "children": []
+            },
+            {
+              "id": "tmp-19",
+              "title": "Primary key",
+              "position": 2,
+              "learningObjectives": [],
+              "estimatedMinutes": null,
+              "difficulty": null,
+              "syllabusWeight": 1.0,
+              "source": "EXTRACTED",
+              "children": []
+            },
+            {
+              "id": "tmp-20",
+              "title": "Foreign key",
+              "position": 3,
+              "learningObjectives": [],
+              "estimatedMinutes": null,
+              "difficulty": null,
+              "syllabusWeight": 1.0,
+              "source": "EXTRACTED",
+              "children": []
+            }
+          ]
+        },
+        {
+          "id": "tmp-21",
+          "title": "Relational Algebra",
+          "position": 3,
+          "learningObjectives": [],
+          "estimatedMinutes": null,
+          "difficulty": null,
+          "syllabusWeight": 1.0,
+          "source": "EXTRACTED",
+          "children": [
+            {
+              "id": "tmp-22",
+              "title": "Selection",
+              "position": 0,
+              "learningObjectives": [],
+              "estimatedMinutes": null,
+              "difficulty": null,
+              "syllabusWeight": 1.0,
+              "source": "EXTRACTED",
+              "children": []
+            },
+            {
+              "id": "tmp-23",
+              "title": "Projection",
+              "position": 1,
+              "learningObjectives": [],
+              "estimatedMinutes": null,
+              "difficulty": null,
+              "syllabusWeight": 1.0,
+              "source": "EXTRACTED",
+              "children": []
+            },
+            {
+              "id": "tmp-24",
+              "title": "Joins",
+              "position": 2,
+              "learningObjectives": [],
+              "estimatedMinutes": null,
+              "difficulty": null,
+              "syllabusWeight": 1.0,
+              "source": "EXTRACTED",
+              "children": []
+            },
+            {
+              "id": "tmp-25",
+              "title": "Set operations",
+              "position": 3,
+              "learningObjectives": [],
+              "estimatedMinutes": null,
+              "difficulty": null,
+              "syllabusWeight": 1.0,
+              "source": "EXTRACTED",
+              "children": []
+            }
+          ]
+        },
+        {
+          "id": "tmp-26",
+          "title": "SQL",
+          "position": 4,
+          "learningObjectives": [],
+          "estimatedMinutes": null,
+          "difficulty": null,
+          "syllabusWeight": 1.0,
+          "source": "EXTRACTED",
+          "children": [
+            {
+              "id": "tmp-27",
+              "title": "Data definition",
+              "position": 0,
+              "learningObjectives": [],
+              "estimatedMinutes": null,
+              "difficulty": null,
+              "syllabusWeight": 1.0,
+              "source": "EXTRACTED",
+              "children": []
+            },
+            {
+              "id": "tmp-28",
+              "title": "Basic structure of SQL queries",
+              "position": 1,
+              "learningObjectives": [],
+              "estimatedMinutes": null,
+              "difficulty": null,
+              "syllabusWeight": 1.0,
+              "source": "EXTRACTED",
+              "children": []
+            },
+            {
+              "id": "tmp-29",
+              "title": "Nested subqueries",
+              "position": 2,
+              "learningObjectives": [],
+              "estimatedMinutes": null,
+              "difficulty": null,
+              "syllabusWeight": 1.0,
+              "source": "EXTRACTED",
+              "children": []
+            },
+            {
+              "id": "tmp-30",
+              "title": "Aggregate functions",
+              "position": 3,
+              "learningObjectives": [],
+              "estimatedMinutes": null,
+              "difficulty": null,
+              "syllabusWeight": 1.0,
+              "source": "EXTRACTED",
+              "children": []
+            }
+          ]
+        },
+        {
+          "id": "tmp-31",
+          "title": "Advanced SQL",
+          "position": 5,
+          "learningObjectives": [],
+          "estimatedMinutes": null,
+          "difficulty": null,
+          "syllabusWeight": 1.0,
+          "source": "EXTRACTED",
+          "children": [
+            {
+              "id": "tmp-32",
+              "title": "Triggers",
+              "position": 0,
+              "learningObjectives": [],
+              "estimatedMinutes": null,
+              "difficulty": null,
+              "syllabusWeight": 1.0,
+              "source": "EXTRACTED",
+              "children": []
+            },
+            {
+              "id": "tmp-33",
+              "title": "Stored procedures",
+              "position": 1,
+              "learningObjectives": [],
+              "estimatedMinutes": null,
+              "difficulty": null,
+              "syllabusWeight": 1.0,
+              "source": "EXTRACTED",
+              "children": []
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "tmp-34",
+      "unitNumber": 3,
+      "title": "Database Design",
+      "topics": [
+        {
+          "id": "tmp-35",
+          "title": "Entity-Relationship Model",
+          "position": 0,
+          "learningObjectives": [],
+          "estimatedMinutes": null,
+          "difficulty": null,
+          "syllabusWeight": 1.0,
+          "source": "EXTRACTED",
+          "children": [
+            {
+              "id": "tmp-36",
+              "title": "entity sets",
+              "position": 0,
+              "learningObjectives": [],
+              "estimatedMinutes": null,
+              "difficulty": null,
+              "syllabusWeight": 1.0,
+              "source": "EXTRACTED",
+              "children": []
+            },
+            {
+              "id": "tmp-37",
+              "title": "relationship sets",
+              "position": 1,
+              "learningObjectives": [],
+              "estimatedMinutes": null,
+              "difficulty": null,
+              "syllabusWeight": 1.0,
+              "source": "EXTRACTED",
+              "children": []
+            },
+            {
+              "id": "tmp-38",
+              "title": "attributes",
+              "position": 2,
+              "learningObjectives": [],
+              "estimatedMinutes": null,
+              "difficulty": null,
+              "syllabusWeight": 1.0,
+              "source": "EXTRACTED",
+              "children": []
+            },
+            {
+              "id": "tmp-39",
+              "title": "mapping cardinalities",
+              "position": 3,
+              "learningObjectives": [],
+              "estimatedMinutes": null,
+              "difficulty": null,
+              "syllabusWeight": 1.0,
+              "source": "EXTRACTED",
+              "children": []
+            }
+          ]
+        },
+        {
+          "id": "tmp-40",
+          "title": "Normalization",
+          "position": 1,
+          "learningObjectives": [],
+          "estimatedMinutes": null,
+          "difficulty": null,
+          "syllabusWeight": 1.0,
+          "source": "EXTRACTED",
+          "children": [
+            {
+              "id": "tmp-41",
+              "title": "Functional dependencies",
+              "position": 0,
+              "learningObjectives": [],
+              "estimatedMinutes": null,
+              "difficulty": null,
+              "syllabusWeight": 1.0,
+              "source": "EXTRACTED",
+              "children": []
+            },
+            {
+              "id": "tmp-42",
+              "title": "1NF",
+              "position": 1,
+              "learningObjectives": [],
+              "estimatedMinutes": null,
+              "difficulty": null,
+              "syllabusWeight": 1.0,
+              "source": "EXTRACTED",
+              "children": []
+            },
+            {
+              "id": "tmp-43",
+              "title": "2NF",
+              "position": 2,
+              "learningObjectives": [],
+              "estimatedMinutes": null,
+              "difficulty": null,
+              "syllabusWeight": 1.0,
+              "source": "EXTRACTED",
+              "children": []
+            },
+            {
+              "id": "tmp-44",
+              "title": "3NF",
+              "position": 3,
+              "learningObjectives": [],
+              "estimatedMinutes": null,
+              "difficulty": null,
+              "syllabusWeight": 1.0,
+              "source": "EXTRACTED",
+              "children": []
+            },
+            {
+              "id": "tmp-45",
+              "title": "BCNF",
+              "position": 4,
+              "learningObjectives": [],
+              "estimatedMinutes": null,
+              "difficulty": null,
+              "syllabusWeight": 1.0,
+              "source": "EXTRACTED",
+              "children": []
+            }
+          ]
+        },
+        {
+          "id": "tmp-46",
+          "title": "Decomposition algorithms",
+          "position": 2,
+          "learningObjectives": [],
+          "estimatedMinutes": null,
+          "difficulty": null,
+          "syllabusWeight": 1.0,
+          "source": "EXTRACTED",
+          "children": []
+        }
+      ]
+    },
+    {
+      "id": "tmp-47",
+      "unitNumber": 4,
+      "title": "Transactions and Concurrency Control",
+      "topics": [
+        {
+          "id": "tmp-48",
+          "title": "Transaction concept",
+          "position": 0,
+          "learningObjectives": [],
+          "estimatedMinutes": null,
+          "difficulty": null,
+          "syllabusWeight": 1.0,
+          "source": "EXTRACTED",
+          "children": []
+        },
+        {
+          "id": "tmp-49",
+          "title": "ACID properties",
+          "position": 1,
+          "learningObjectives": [],
+          "estimatedMinutes": null,
+          "difficulty": null,
+          "syllabusWeight": 1.0,
+          "source": "EXTRACTED",
+          "children": []
+        },
+        {
+          "id": "tmp-50",
+          "title": "Schedules",
+          "position": 2,
+          "learningObjectives": [],
+          "estimatedMinutes": null,
+          "difficulty": null,
+          "syllabusWeight": 1.0,
+          "source": "EXTRACTED",
+          "children": [
+            {
+              "id": "tmp-51",
+              "title": "Serializability",
+              "position": 0,
+              "learningObjectives": [],
+              "estimatedMinutes": null,
+              "difficulty": null,
+              "syllabusWeight": 1.0,
+              "source": "EXTRACTED",
+              "children": []
+            },
+            {
+              "id": "tmp-52",
+              "title": "Recoverability",
+              "position": 1,
+              "learningObjectives": [],
+              "estimatedMinutes": null,
+              "difficulty": null,
+              "syllabusWeight": 1.0,
+              "source": "EXTRACTED",
+              "children": []
+            }
+          ]
+        },
+        {
+          "id": "tmp-53",
+          "title": "Concurrency control",
+          "position": 3,
+          "learningObjectives": [],
+          "estimatedMinutes": null,
+          "difficulty": null,
+          "syllabusWeight": 1.0,
+          "source": "EXTRACTED",
+          "children": [
+            {
+              "id": "tmp-54",
+              "title": "Lock-based protocols",
+              "position": 0,
+              "learningObjectives": [],
+              "estimatedMinutes": null,
+              "difficulty": null,
+              "syllabusWeight": 1.0,
+              "source": "EXTRACTED",
+              "children": []
+            },
+            {
+              "id": "tmp-55",
+              "title": "Two-phase locking",
+              "position": 1,
+              "learningObjectives": [],
+              "estimatedMinutes": null,
+              "difficulty": null,
+              "syllabusWeight": 1.0,
+              "source": "EXTRACTED",
+              "children": []
+            },
+            {
+              "id": "tmp-56",
+              "title": "Timestamp-based protocols",
+              "position": 2,
+              "learningObjectives": [],
+              "estimatedMinutes": null,
+              "difficulty": null,
+              "syllabusWeight": 1.0,
+              "source": "EXTRACTED",
+              "children": []
+            }
+          ]
+        },
+        {
+          "id": "tmp-57",
+          "title": "Deadlock handling",
+          "position": 4,
+          "learningObjectives": [],
+          "estimatedMinutes": null,
+          "difficulty": null,
+          "syllabusWeight": 1.0,
+          "source": "EXTRACTED",
+          "children": []
+        }
+      ]
+    },
+    {
+      "id": "tmp-58",
+      "unitNumber": 5,
+      "title": "Storage and Indexing",
+      "topics": [
+        {
+          "id": "tmp-59",
+          "title": "File organization",
+          "position": 0,
+          "learningObjectives": [],
+          "estimatedMinutes": null,
+          "difficulty": null,
+          "syllabusWeight": 1.0,
+          "source": "EXTRACTED",
+          "children": []
+        },
+        {
+          "id": "tmp-60",
+          "title": "Indexing and Hashing",
+          "position": 1,
+          "learningObjectives": [],
+          "estimatedMinutes": null,
+          "difficulty": null,
+          "syllabusWeight": 1.0,
+          "source": "EXTRACTED",
+          "children": [
+            {
+              "id": "tmp-61",
+              "title": "B+ tree index",
+              "position": 0,
+              "learningObjectives": [],
+              "estimatedMinutes": null,
+              "difficulty": null,
+              "syllabusWeight": 1.0,
+              "source": "EXTRACTED",
+              "children": []
+            },
+            {
+              "id": "tmp-62",
+              "title": "Static hashing",
+              "position": 1,
+              "learningObjectives": [],
+              "estimatedMinutes": null,
+              "difficulty": null,
+              "syllabusWeight": 1.0,
+              "source": "EXTRACTED",
+              "children": []
+            },
+            {
+              "id": "tmp-63",
+              "title": "Dynamic hashing",
+              "position": 2,
+              "learningObjectives": [],
+              "estimatedMinutes": null,
+              "difficulty": null,
+              "syllabusWeight": 1.0,
+              "source": "EXTRACTED",
+              "children": []
+            }
+          ]
+        },
+        {
+          "id": "tmp-64",
+          "title": "Query processing",
+          "position": 2,
+          "learningObjectives": [],
+          "estimatedMinutes": null,
+          "difficulty": null,
+          "syllabusWeight": 1.0,
+          "source": "EXTRACTED",
+          "children": [
+            {
+              "id": "tmp-65",
+              "title": "Measures of query cost",
+              "position": 0,
+              "learningObjectives": [],
+              "estimatedMinutes": null,
+              "difficulty": null,
+              "syllabusWeight": 1.0,
+              "source": "EXTRACTED",
+              "children": []
+            },
+            {
+              "id": "tmp-66",
+              "title": "Selection operation",
+              "position": 1,
+              "learningObjectives": [],
+              "estimatedMinutes": null,
+              "difficulty": null,
+              "syllabusWeight": 1.0,
+              "source": "EXTRACTED",
+              "children": []
+            },
+            {
+              "id": "tmp-67",
+              "title": "Sorting",
+              "position": 2,
+              "learningObjectives": [],
+              "estimatedMinutes": null,
+              "difficulty": null,
+              "syllabusWeight": 1.0,
+              "source": "EXTRACTED",
+              "children": []
+            },
+            {
+              "id": "tmp-68",
+              "title": "Join operation",
+              "position": 3,
+              "learningObjectives": [],
+              "estimatedMinutes": null,
+              "difficulty": null,
+              "syllabusWeight": 1.0,
+              "source": "EXTRACTED",
+              "children": []
+            }
+          ]
+        }
+      ]
+    }
+  ],
+  "topicsWithoutUnit": [],
+  "suggestedPrerequisites": [
+    {
+      "fromTempId": "tmp-26",
+      "toTempId": "tmp-31",
+      "strength": "HELPFUL"
+    }
+  ],
+  "warnings": [],
+  "extraction": {
+    "method": "RULES",
+    "model": null,
+    "promptVersion": null,
+    "pageCount": 1
+  }
+}

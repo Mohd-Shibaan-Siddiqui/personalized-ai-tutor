@@ -1,16 +1,17 @@
+import { readFileSync } from 'node:fs';
 import { describe, expect, it } from 'vitest';
 import { normalizeTitle } from './titles.js';
 
+// Shared with the Python service's tests: both implementations must give these results.
+const shared = JSON.parse(
+  readFileSync(
+    new URL('../../../../../packages/contracts/fixtures/normalized-titles.json', import.meta.url),
+    'utf8',
+  ),
+) as { cases: { title: string; normalized: string }[] };
+
 describe('normalizeTitle', () => {
-  it.each([
-    ['Normalization', 'normalization'],
-    ['  Normal Forms (1NF, 2NF) ', 'normal forms 1nf 2nf'],
-    ['ER-Model / E-R Diagrams', 'er model e r diagrams'],
-    ['TCP/IP', 'tcp ip'],
-    ['Ｂ＋ Trees', 'b trees'],
-    ['Thème Été', 'thème été'],
-    ['!!!', ''],
-  ])('%j → %j', (title, expected) => {
+  it.each(shared.cases.map((c) => [c.title, c.normalized]))('%j → %j', (title, expected) => {
     expect(normalizeTitle(title)).toBe(expected);
   });
 

@@ -149,8 +149,10 @@ node -e "console.log(require('crypto').randomBytes(48).toString('base64url'))"
 | ✅ `LLM_MODEL` | `qwen3:4b-instruct-2507-q4_K_M` (until the bake-off decides) |
 | ✅ `LLM_NUM_CTX` | `8192` |
 | ✅ `MAX_INTERACTIVE_QUEUE` | `3` (more waiting tutor requests → `503 AI_BUSY`) |
-| `DATABASE_URL` | `postgresql://tutor_ai:<pw>@localhost:5433/ai_tutor` (**restricted role**) |
-| `STORAGE_DIR` | same folder as the API's (read-only use) |
+| ✅ `DATABASE_URL` | `postgresql://tutor_ai:<pw>@127.0.0.1:5433/ai_tutor` (**restricted role**; `setup:env` fills it in). Use **`127.0.0.1`**, not `localhost`: psycopg's async connect tries IPv6 first and hangs on Windows, because the container listens on IPv4 only. Empty = no job worker, `/health` says database `skipped` |
+| ✅ `STORAGE_DIR` | optional; the same folder as the API's (default: the repo's `storage/`), only read here |
+| ✅ `WORKER_ENABLED` | optional, `true` (the job worker runs whenever `DATABASE_URL` is set) |
+| ✅ `TEST_DATABASE_URL`, `TEST_SETUP_DATABASE_URL` | tests only: `ai_tutor_test` as `tutor_ai` and as `tutor_app` (to create rows `tutor_ai` may not insert) |
 | `EMBEDDING_MODEL` | `BAAI/bge-small-en-v1.5` |
 | `RERANKER_ENABLED` | `false` |
 | `TESSERACT_CMD` | `C:\Program Files\Tesseract-OCR\tesseract.exe` (if not on PATH) |
@@ -182,13 +184,14 @@ npm run dev:web:mock                     # ✅ the UI against MSW mocks, no back
 
 uv sync --directory services\ai          # ✅ creates services\ai\.venv with pinned Python + packages
 npm run dev:ai                           # ✅ AI service on http://127.0.0.1:8000 (auto-reloads)
-npm run test:ai                          # ✅ Python tests (mock mode, no model or database needed)
+npm run db:migrate:test                  # ✅ migrate ai_tutor_test (once per new migration; test:ai needs it)
+npm run test:ai                          # ✅ Python tests (mock mode, no model; worker tests use ai_tutor_test)
 npx playwright install chromium          # ✅ once (from apps\web): the browser for E2E tests (~150 MB)
 npm run test:e2e                         # ✅ golden-path browser test; starts its own stack (needs db:up)
 npm run lint:ai                          # ✅ Ruff format check + Ruff lint + mypy (strict)
 ```
 
-`dev:ai` runs `uvicorn app.main:create_app --factory --host 127.0.0.1 --port 8000 --reload` inside `services/ai`. `--factory` is needed because the app is built by a function (so tests can build it with their own settings), and `127.0.0.1` keeps it reachable from this machine only. Every request needs the `X-Internal-Token` header; there is no `/docs` page on purpose (the contract is `packages/contracts/ai.openapi.json`).
+`dev:ai` runs `uvicorn app.main:create_app --factory --loop asyncio:SelectorEventLoop --host 127.0.0.1 --port 8000 --reload` inside `services/ai`. `--factory` is needed because the app is built by a function (so tests can build it with their own settings), `--loop asyncio:SelectorEventLoop` because psycopg's async mode can't use Windows' default event loop (on Linux it is the default anyway), and `127.0.0.1` keeps it reachable from this machine only. With `DATABASE_URL` set, the service also runs the **job worker** (syllabus extraction). Every request needs the `X-Internal-Token` header; there is no `/docs` page on purpose (the contract is `packages/contracts/ai.openapi.json`).
 
 `test:e2e` runs `apps/web/playwright.config.ts`. It starts its **own** production-like stack on other ports (web 5174, API 4100 compiled with `NODE_ENV=production`, AI 8100 in mock mode), using the `ai_tutor_test` database, so it works while your dev servers run and never adds users to your dev data.
 On a slow network, skip the ~200 MB Chromium download and use the Edge that every Windows 11 machine has: `$env:PLAYWRIGHT_CHANNEL='msedge'; npm run test:e2e` (CI always uses Playwright's own Chromium).
@@ -250,6 +253,9 @@ If only one laptop runs the model well, the others can use its Ollama over the *
 | Pytest warns that Starlette's TestClient wants `httpx2` | Known and harmless: we stay on the vetted `httpx` until Starlette's migration settles |
 | CORS error in the browser | `WEB_ORIGIN` must exactly match the Vite URL, including the port |
 | 401 between Node and Python | `AI_INTERNAL_TOKEN` differs between the two `.env` files |
+| AI `/health` says database `error`, or `test:ai` stops with `PoolTimeout` | Use `127.0.0.1` instead of `localhost` in `services/ai/.env` (see `DATABASE_URL`); check `npm run db:up` |
+| `test:ai` fails with "The test database has no tables" | `npm run db:migrate:test` |
+| `test:ai` says `Psycopg cannot use the 'ProactorEventLoop'` | Start uvicorn with `--loop asyncio:SelectorEventLoop` (the npm scripts do) |
 | `test:e2e` fails at start: port 4100, 5174 or 8100 in use | An earlier E2E run is still running (or crashed). Stop that process; the E2E stack never reuses running servers |
 | `test:e2e` fails: "Executable doesn't exist" | Run `npx playwright install chromium` in `apps\web` (again after a Playwright upgrade) |
 | An E2E test failed and you want to see why | `npx playwright show-report` in `apps\web` opens the report; each failed test has a trace (every step, with screenshots and network calls). CI uploads the same report as an artifact |

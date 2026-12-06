@@ -81,6 +81,6 @@ class Health(CamelModel):
     mode: Literal["live", "mock"]
     model: ModelStatus
     embeddings: EmbeddingStatus
-    # "skipped" until Phase 3 gives this service database work (phase-1-plan § 9).
+    # "skipped" when DATABASE_URL is not set (then the job worker is off too).
     database: Literal["ok", "error", "skipped"]
     queue: QueueStatus

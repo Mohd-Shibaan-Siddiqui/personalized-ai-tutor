@@ -1,0 +1,17 @@
+{
+  "description": "Topic title normalization cases. Node (apps/api/src/modules/syllabus/titles.test.ts) and Python (services/ai/tests/test_syllabus_parsing.py) both check every case, so the two implementations can't drift apart: MERGE matches topics extracted by Python against topics stored by Node.",
+  "cases": [
+    { "title": "Normalization", "normalized": "normalization" },
+    { "title": "  Normal Forms (1NF, 2NF) ", "normalized": "normal forms 1nf 2nf" },
+    { "title": "  normal   forms: 1nf/2nf ", "normalized": "normal forms 1nf 2nf" },
+    { "title": "ER-Model / E-R Diagrams", "normalized": "er model e r diagrams" },
+    { "title": "TCP/IP", "normalized": "tcp ip" },
+    { "title": "Ｂ＋ Trees", "normalized": "b trees" },
+    { "title": "Ｓｑｌ １２", "normalized": "sql 12" },
+    { "title": "ﬁle systems", "normalized": "file systems" },
+    { "title": "Thème Été", "normalized": "thème été" },
+    { "title": "डेटाबेस प्रबंधन", "normalized": "ड ट ब स प रब धन" },
+    { "title": "C++ & C#", "normalized": "c c" },
+    { "title": "!!!", "normalized": "" }
+  ]
+}

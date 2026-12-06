@@ -9,7 +9,8 @@
 //              API   http://localhost:4100   compiled (`node dist/server.js`), NODE_ENV=production
 //                │                            database: ai_tutor_test (never your dev data)
 //                ▼
-//              AI    http://127.0.0.1:8100   Python service in mock mode (no model needed)
+//              AI    http://127.0.0.1:8100   Python service in mock mode (no model needed);
+//                                            its job worker uses ai_tutor_test as tutor_ai
 //
 // Secrets and database URLs come from apps/api/.env (created by `npm run setup:env`;
 // CI runs the same script). Needs the database running: `npm run db:up`.
@@ -74,10 +75,17 @@ export default defineConfig({
     {
       name: 'AI (mock)',
       cwd: join(repo, 'services', 'ai'),
-      command: `uv run uvicorn app.main:create_app --factory --host 127.0.0.1 --port ${ports.ai}`,
+      command: `uv run uvicorn app.main:create_app --factory --loop asyncio:SelectorEventLoop --host 127.0.0.1 --port ${ports.ai}`,
       // Every route needs the token, so "ready" here is the 401 for the anonymous probe.
       url: `http://127.0.0.1:${ports.ai}/health`,
-      env: { AI_MODE: 'mock', AI_INTERNAL_TOKEN: aiToken, LOG_LEVEL: 'warning' },
+      env: {
+        AI_MODE: 'mock',
+        AI_INTERNAL_TOKEN: aiToken,
+        LOG_LEVEL: 'warning',
+        // IPv4: psycopg's async connect to "localhost" tries ::1 first and hangs on Windows
+        // (the database container listens on 127.0.0.1 only).
+        DATABASE_URL: required('TEST_AI_DATABASE_URL').replace('@localhost:', '@127.0.0.1:'),
+      },
       timeout: 120_000,
       reuseExistingServer: false,
     },
