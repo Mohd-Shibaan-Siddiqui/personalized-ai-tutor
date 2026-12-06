@@ -173,7 +173,8 @@ npm install                              # ✅ all workspaces; also generates th
 npm run db:up                            # ✅ PostgreSQL + pgvector; first start creates roles + databases
 npm run db:verify                        # ✅ checks logins and privileges of the three roles
 npm run db:migrate                       # ✅ applies Prisma migrations (as tutor_migrator)
-npm run db:seed                          # ✅ demo student: demo@student.local / demo-student-2026
+npm run db:seed                          # ✅ demo student: demo@student.local / demo-student-2026,
+                                         #    with an active course (DBMS + CN) if they have none yet
 npm run dev:api                          # ✅ http://localhost:4000 (auto-restarts on change)
 npm test                                 # ✅ API + web tests (API tests need the database running)
 npm run dev:web                          # ✅ http://localhost:5173 (start dev:api first)

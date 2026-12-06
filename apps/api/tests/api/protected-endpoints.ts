@@ -3,9 +3,26 @@
  * security test checks each returns 401 without a valid token, and the contract test
  * checks each is documented as requiring the bearer token.
  */
-export const PROTECTED: { method: 'get' | 'put' | 'post' | 'delete'; path: string }[] = [
+export const PROTECTED: {
+  method: 'get' | 'put' | 'post' | 'patch' | 'delete';
+  path: string;
+}[] = [
   { method: 'get', path: '/api/v1/auth/me' },
   { method: 'get', path: '/api/v1/profile' },
   { method: 'put', path: '/api/v1/profile' },
   { method: 'post', path: '/api/v1/profile/onboarding/complete' },
+  // Academic structure (Phase 2). Paths are written as in the OpenAPI document.
+  { method: 'get', path: '/api/v1/courses' },
+  { method: 'post', path: '/api/v1/courses' },
+  { method: 'patch', path: '/api/v1/courses/{id}' },
+  { method: 'delete', path: '/api/v1/courses/{id}' },
+  { method: 'get', path: '/api/v1/courses/{courseId}/subjects' },
+  { method: 'post', path: '/api/v1/courses/{courseId}/subjects' },
+  { method: 'get', path: '/api/v1/subjects/{id}' },
+  { method: 'patch', path: '/api/v1/subjects/{id}' },
+  { method: 'delete', path: '/api/v1/subjects/{id}' },
+  { method: 'get', path: '/api/v1/subjects/{id}/exams' },
+  { method: 'post', path: '/api/v1/subjects/{id}/exams' },
+  { method: 'patch', path: '/api/v1/exams/{id}' },
+  { method: 'delete', path: '/api/v1/exams/{id}' },
 ];

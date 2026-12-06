@@ -4,7 +4,7 @@
 //
 // When you add an endpoint: register it here, then regenerate the contracts.
 import { OpenAPIRegistry, OpenApiGeneratorV31 } from '@asteasolutions/zod-to-openapi';
-import type { ZodType } from 'zod';
+import { z, type ZodType } from 'zod';
 import { ERROR_STATUS, errorBodySchema, type ErrorCode } from '../lib/errors.js';
 import {
   accessTokenResponse,
@@ -13,8 +13,26 @@ import {
   loginBody,
   registerBody,
 } from '../modules/auth/auth.schemas.js';
+import {
+  courseListResponse,
+  courseResponse,
+  createCourseBody,
+  updateCourseBody,
+} from '../modules/courses/courses.schemas.js';
+import {
+  createExamBody,
+  examListResponse,
+  examResponse,
+  updateExamBody,
+} from '../modules/exams/exams.schemas.js';
 import { healthResponse } from '../modules/health/health.routes.js';
 import { profileResponse, updateProfileBody } from '../modules/profile/profile.schemas.js';
+import {
+  createSubjectBody,
+  subjectListResponse,
+  subjectResponse,
+  updateSubjectBody,
+} from '../modules/subjects/subjects.schemas.js';
 
 const json = (schema: ZodType) => ({ 'application/json': { schema } });
 
@@ -37,6 +55,10 @@ function errors(...codes: ErrorCode[]) {
 
 /** Every protected endpoint can answer these. */
 const AUTH_ERRORS: ErrorCode[] = ['UNAUTHENTICATED', 'TOKEN_EXPIRED', 'RATE_LIMITED'];
+
+/** Path parameters: `{id}` or `{courseId}`. A malformed UUID → 400 VALIDATION_FAILED. */
+const idParams = z.strictObject({ id: z.uuid() });
+const courseIdParams = z.strictObject({ courseId: z.uuid() });
 
 export function buildOpenApiDocument() {
   const registry = new OpenAPIRegistry();
@@ -183,6 +205,182 @@ export function buildOpenApiDocument() {
         content: json(profileResponse),
       },
       ...errors(...AUTH_ERRORS, 'NOT_FOUND', 'BUSINESS_RULE'),
+    },
+  });
+
+  // ── Academic structure (api-documentation § 7.3) ───────────────────────────
+  // Another student's resource answers 404 NOT_FOUND, exactly like a missing one.
+  registry.registerPath({
+    method: 'get',
+    path: '/api/v1/courses',
+    tags: ['Courses'],
+    summary: "The student's courses (terms), active first",
+    security: authenticated,
+    responses: {
+      200: { description: 'Courses', content: json(courseListResponse) },
+      ...errors(...AUTH_ERRORS),
+    },
+  });
+
+  registry.registerPath({
+    method: 'post',
+    path: '/api/v1/courses',
+    tags: ['Courses'],
+    summary: 'Create a course; by default it becomes the active one',
+    security: authenticated,
+    request: { body: { content: json(createCourseBody), required: true } },
+    responses: {
+      201: { description: 'Created course', content: json(courseResponse) },
+      ...errors(...AUTH_ERRORS, 'VALIDATION_FAILED', 'CONFLICT'),
+    },
+  });
+
+  registry.registerPath({
+    method: 'patch',
+    path: '/api/v1/courses/{id}',
+    tags: ['Courses'],
+    summary: 'Change some fields of a course (isActive: true deactivates the others)',
+    security: authenticated,
+    request: { params: idParams, body: { content: json(updateCourseBody), required: true } },
+    responses: {
+      200: { description: 'Updated course', content: json(courseResponse) },
+      ...errors(...AUTH_ERRORS, 'VALIDATION_FAILED', 'NOT_FOUND', 'CONFLICT'),
+    },
+  });
+
+  registry.registerPath({
+    method: 'delete',
+    path: '/api/v1/courses/{id}',
+    tags: ['Courses'],
+    summary: 'Delete a course with its subjects and everything under them',
+    security: authenticated,
+    request: { params: idParams },
+    responses: {
+      204: { description: 'Deleted' },
+      ...errors(...AUTH_ERRORS, 'VALIDATION_FAILED', 'NOT_FOUND'),
+    },
+  });
+
+  registry.registerPath({
+    method: 'get',
+    path: '/api/v1/courses/{courseId}/subjects',
+    tags: ['Subjects'],
+    summary: 'Subjects of a course, in the order they were added',
+    security: authenticated,
+    request: { params: courseIdParams },
+    responses: {
+      200: { description: 'Subjects', content: json(subjectListResponse) },
+      ...errors(...AUTH_ERRORS, 'VALIDATION_FAILED', 'NOT_FOUND'),
+    },
+  });
+
+  registry.registerPath({
+    method: 'post',
+    path: '/api/v1/courses/{courseId}/subjects',
+    tags: ['Subjects'],
+    summary: 'Add a subject to a course (names are unique per course, ignoring case)',
+    security: authenticated,
+    request: {
+      params: courseIdParams,
+      body: { content: json(createSubjectBody), required: true },
+    },
+    responses: {
+      201: { description: 'Created subject', content: json(subjectResponse) },
+      ...errors(...AUTH_ERRORS, 'VALIDATION_FAILED', 'NOT_FOUND', 'CONFLICT'),
+    },
+  });
+
+  registry.registerPath({
+    method: 'get',
+    path: '/api/v1/subjects/{id}',
+    tags: ['Subjects'],
+    summary: 'One subject',
+    security: authenticated,
+    request: { params: idParams },
+    responses: {
+      200: { description: 'Subject', content: json(subjectResponse) },
+      ...errors(...AUTH_ERRORS, 'VALIDATION_FAILED', 'NOT_FOUND'),
+    },
+  });
+
+  registry.registerPath({
+    method: 'patch',
+    path: '/api/v1/subjects/{id}',
+    tags: ['Subjects'],
+    summary: 'Change some fields of a subject',
+    security: authenticated,
+    request: { params: idParams, body: { content: json(updateSubjectBody), required: true } },
+    responses: {
+      200: { description: 'Updated subject', content: json(subjectResponse) },
+      ...errors(...AUTH_ERRORS, 'VALIDATION_FAILED', 'NOT_FOUND', 'CONFLICT'),
+    },
+  });
+
+  registry.registerPath({
+    method: 'delete',
+    path: '/api/v1/subjects/{id}',
+    tags: ['Subjects'],
+    summary: 'Delete a subject with its units, topics and exams',
+    security: authenticated,
+    request: { params: idParams },
+    responses: {
+      204: { description: 'Deleted' },
+      ...errors(...AUTH_ERRORS, 'VALIDATION_FAILED', 'NOT_FOUND'),
+    },
+  });
+
+  registry.registerPath({
+    method: 'get',
+    path: '/api/v1/subjects/{id}/exams',
+    tags: ['Exams'],
+    summary: 'Upcoming exams of a subject, soonest first',
+    security: authenticated,
+    request: { params: idParams },
+    responses: {
+      200: { description: 'Exams', content: json(examListResponse) },
+      ...errors(...AUTH_ERRORS, 'VALIDATION_FAILED', 'NOT_FOUND'),
+    },
+  });
+
+  registry.registerPath({
+    method: 'post',
+    path: '/api/v1/subjects/{id}/exams',
+    tags: ['Exams'],
+    summary: 'Add an upcoming exam',
+    description:
+      '422 BUSINESS_RULE with details { rule: "UNIT_NOT_IN_SUBJECT", unitIds: [...] } when a ' +
+      "unit is not one of this subject's units.",
+    security: authenticated,
+    request: { params: idParams, body: { content: json(createExamBody), required: true } },
+    responses: {
+      201: { description: 'Created exam', content: json(examResponse) },
+      ...errors(...AUTH_ERRORS, 'VALIDATION_FAILED', 'NOT_FOUND', 'BUSINESS_RULE'),
+    },
+  });
+
+  registry.registerPath({
+    method: 'patch',
+    path: '/api/v1/exams/{id}',
+    tags: ['Exams'],
+    summary: 'Change some fields of an exam (unitIds, when sent, replaces the whole set)',
+    security: authenticated,
+    request: { params: idParams, body: { content: json(updateExamBody), required: true } },
+    responses: {
+      200: { description: 'Updated exam', content: json(examResponse) },
+      ...errors(...AUTH_ERRORS, 'VALIDATION_FAILED', 'NOT_FOUND', 'BUSINESS_RULE'),
+    },
+  });
+
+  registry.registerPath({
+    method: 'delete',
+    path: '/api/v1/exams/{id}',
+    tags: ['Exams'],
+    summary: 'Delete an exam',
+    security: authenticated,
+    request: { params: idParams },
+    responses: {
+      204: { description: 'Deleted' },
+      ...errors(...AUTH_ERRORS, 'VALIDATION_FAILED', 'NOT_FOUND'),
     },
   });
 

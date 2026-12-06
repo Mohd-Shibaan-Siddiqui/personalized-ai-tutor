@@ -11,10 +11,23 @@ import {
   authSessionResponse,
   currentUserResponse,
 } from '../../src/modules/auth/auth.schemas.js';
+import { courseListResponse, courseResponse } from '../../src/modules/courses/courses.schemas.js';
+import { examListResponse, examResponse } from '../../src/modules/exams/exams.schemas.js';
 import { healthResponse } from '../../src/modules/health/health.routes.js';
 import { profileResponse } from '../../src/modules/profile/profile.schemas.js';
+import {
+  subjectListResponse,
+  subjectResponse,
+} from '../../src/modules/subjects/subjects.schemas.js';
 import { buildOpenApiDocument } from '../../src/openapi/document.js';
-import { buildApp, refreshTokenFrom, refreshWith, registerUser } from '../api-helpers.js';
+import {
+  buildApp,
+  refreshTokenFrom,
+  refreshWith,
+  registerUser,
+  student,
+  VALID_COURSE,
+} from '../api-helpers.js';
 import { resetDatabase, testConfig } from '../helpers.js';
 import { PROTECTED } from './protected-endpoints.js';
 
@@ -80,6 +93,47 @@ describe('success responses match their documented schemas', () => {
   });
 });
 
+describe('academic structure responses match their documented schemas', () => {
+  it('courses, subjects and exams: create, list, get, update', async () => {
+    const { api, userId } = await student(app);
+    const course = await api.post('/api/v1/courses', { ...VALID_COURSE, startsOn: '2026-07-15' });
+    expectMatches(courseResponse, course.body);
+    expectMatches(courseListResponse, (await api.get('/api/v1/courses')).body);
+    expectMatches(
+      courseResponse,
+      (await api.patch(`/api/v1/courses/${course.body.id}`, { name: 'Renamed' })).body,
+    );
+
+    const subjectsPath = `/api/v1/courses/${course.body.id}/subjects`;
+    const subject = await api.post(subjectsPath, { name: 'DBMS', selfRatedFamiliarity: 2 });
+    expectMatches(subjectResponse, subject.body);
+    expectMatches(subjectListResponse, (await api.get(subjectsPath)).body);
+    expectMatches(subjectResponse, (await api.get(`/api/v1/subjects/${subject.body.id}`)).body);
+    expectMatches(
+      subjectResponse,
+      (await api.patch(`/api/v1/subjects/${subject.body.id}`, { code: 'CS501' })).body,
+    );
+
+    const unit = await prisma.syllabusUnit.create({
+      data: { userId, subjectId: subject.body.id, unitNumber: 1, title: 'Unit I' },
+    });
+    const examsPath = `/api/v1/subjects/${subject.body.id}/exams`;
+    const exam = await api.post(examsPath, {
+      title: 'End-sem',
+      examType: 'END_SEMESTER',
+      startsAt: '2026-12-01T04:30:00Z',
+      totalMarks: 70,
+      unitIds: [unit.id],
+    });
+    expectMatches(examResponse, exam.body);
+    expectMatches(examListResponse, (await api.get(examsPath)).body);
+    expectMatches(
+      examResponse,
+      (await api.patch(`/api/v1/exams/${exam.body.id}`, { durationMinutes: 180 })).body,
+    );
+  });
+});
+
 describe('error responses match the ErrorBody schema', () => {
   it.each([
     ['400 validation', () => request(app).post('/api/v1/auth/register').send({ email: 'x' })],
@@ -88,6 +142,25 @@ describe('error responses match the ErrorBody schema', () => {
     ['404 not found', () => request(app).get('/nowhere')],
   ])('%s', async (_label, send) => {
     expectMatches(errorBodySchema, (await send()).body);
+  });
+
+  it('409 conflict and 422 unit rule', async () => {
+    const { api } = await student(app);
+    const course = (await api.post('/api/v1/courses', VALID_COURSE)).body;
+    const subjectsPath = `/api/v1/courses/${course.id}/subjects`;
+    const subject = (await api.post(subjectsPath, { name: 'DBMS' })).body;
+    const conflict = await api.post(subjectsPath, { name: 'dbms' });
+    expect(conflict.status).toBe(409);
+    expectMatches(errorBodySchema, conflict.body);
+
+    const rule = await api.post(`/api/v1/subjects/${subject.id}/exams`, {
+      title: 'X',
+      examType: 'QUIZ',
+      startsAt: '2026-12-01T04:30:00Z',
+      unitIds: [crypto.randomUUID()],
+    });
+    expect(rule.status).toBe(422);
+    expectMatches(errorBodySchema, rule.body);
   });
 
   it('422 business rule', async () => {

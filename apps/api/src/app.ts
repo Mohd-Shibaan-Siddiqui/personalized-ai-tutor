@@ -19,9 +19,15 @@ import { requestId } from './middleware/requestId.js';
 import { protectedAuthRouter, publicAuthRouter } from './modules/auth/auth.routes.js';
 import { createAuthService, type PasswordHasher } from './modules/auth/auth.service.js';
 import { createTokenService } from './modules/auth/token.service.js';
+import { courseRouter } from './modules/courses/courses.routes.js';
+import { createCourseService } from './modules/courses/courses.service.js';
+import { examRouter } from './modules/exams/exams.routes.js';
+import { createExamService } from './modules/exams/exams.service.js';
 import { healthRouter } from './modules/health/health.routes.js';
 import { profileRouter } from './modules/profile/profile.routes.js';
 import { createProfileService } from './modules/profile/profile.service.js';
+import { subjectRouter } from './modules/subjects/subjects.routes.js';
+import { createSubjectService } from './modules/subjects/subjects.service.js';
 
 export type AppDeps = {
   config: Config;
@@ -74,6 +80,9 @@ export function createApp(deps: AppDeps, options: AppOptions = {}): Express {
     ...(options.now && { now: options.now }),
   });
   const profiles = createProfileService({ prisma, ...(options.now && { now: options.now }) });
+  const courses = createCourseService({ prisma });
+  const subjects = createSubjectService({ prisma, courses });
+  const exams = createExamService({ prisma, subjects });
   const limiters = createRateLimiters(options.rateLimits ?? DEFAULT_RATE_LIMITS);
 
   // Public API, in two parts:
@@ -87,6 +96,9 @@ export function createApp(deps: AppDeps, options: AppOptions = {}): Express {
   protectedApi.use(authenticate(tokens));
   protectedApi.use(protectedAuthRouter({ auth }));
   protectedApi.use(profileRouter({ profiles }));
+  protectedApi.use(courseRouter({ courses }));
+  protectedApi.use(subjectRouter({ subjects }));
+  protectedApi.use(examRouter({ exams }));
 
   options.registerTestRoutes?.({ publicApi, protectedApi });
 

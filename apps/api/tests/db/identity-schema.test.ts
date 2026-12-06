@@ -5,7 +5,7 @@ import { randomUUID } from 'node:crypto';
 import { afterAll, beforeEach, describe, expect, it } from 'vitest';
 import { createPrisma } from '../../src/lib/prisma.js';
 import { verifyPassword } from '../../src/lib/password.js';
-import { DEMO_STUDENT, seedDemoStudent } from '../../prisma/seed.js';
+import { DEMO_COURSE, DEMO_STUDENT, seedDemoCourse, seedDemoStudent } from '../../prisma/seed.js';
 import { resetDatabase, testConfig } from '../helpers.js';
 
 const prisma = createPrisma(testConfig().databaseUrl);
@@ -156,5 +156,24 @@ describe('seed', () => {
       fullName: DEMO_STUDENT.fullName,
       degreeProgram: DEMO_STUDENT.degreeProgram,
     });
+  });
+
+  it('gives the demo student a course with two subjects, once, and keeps later edits', async () => {
+    const { userId } = await seedDemoStudent(prisma);
+    expect(await seedDemoCourse(prisma, userId)).toBe(true);
+    const course = await prisma.course.findFirstOrThrow({
+      where: { userId },
+      include: { subjects: { orderBy: { createdAt: 'asc' } } },
+    });
+    expect(course).toMatchObject({ name: DEMO_COURSE.name, isActive: true });
+    expect(course.subjects.map((s) => s.name)).toEqual(DEMO_COURSE.subjects.map((s) => s.name));
+
+    await prisma.subject.update({
+      where: { id: course.subjects[0]!.id },
+      data: { name: 'Edited' },
+    });
+    expect(await seedDemoCourse(prisma, userId)).toBe(false);
+    expect(await prisma.subject.count({ where: { name: 'Edited' } })).toBe(1);
+    expect(await prisma.course.count()).toBe(1);
   });
 });

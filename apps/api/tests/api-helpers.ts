@@ -66,3 +66,27 @@ export function refreshWith(app: Express, token: string | undefined, origin: str
   if (token !== undefined) req.set('Cookie', `${REFRESH_COOKIE}=${token}`);
   return req;
 }
+
+/** Requests sent with a student's access token. */
+export function client(app: Express, token: string) {
+  const bearer = { type: 'bearer' } as const;
+  return {
+    get: (path: string) => request(app).get(path).auth(token, bearer),
+    post: (path: string, body: object = {}) =>
+      request(app).post(path).auth(token, bearer).send(body),
+    patch: (path: string, body: object) => request(app).patch(path).auth(token, bearer).send(body),
+    delete: (path: string) => request(app).delete(path).auth(token, bearer),
+  };
+}
+
+/** A registered student with a request client: `const asha = await student(app)`. */
+export async function student(app: Express, fullName = 'Asha Rao') {
+  const registered = await registerUser(app, { fullName });
+  return { ...registered, api: client(app, registered.accessToken) };
+}
+
+export const VALID_COURSE = {
+  name: 'B.Tech CSE, Semester 5',
+  semesterNumber: 5,
+  academicYear: '2026-27',
+};

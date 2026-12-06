@@ -24,6 +24,20 @@ export type LoginRequest = Schemas['LoginRequest'];
 export type ErrorBody = Schemas['ErrorBody'];
 export type ErrorCode = Schemas['ErrorCode'];
 export type Health = Schemas['Health'];
+// Academic structure (Phase 2)
+export type Course = Schemas['Course'];
+export type CourseList = Schemas['CourseList'];
+export type CreateCourseRequest = Schemas['CreateCourseRequest'];
+export type UpdateCourseRequest = Schemas['UpdateCourseRequest'];
+export type Subject = Schemas['Subject'];
+export type SubjectList = Schemas['SubjectList'];
+export type CreateSubjectRequest = Schemas['CreateSubjectRequest'];
+export type UpdateSubjectRequest = Schemas['UpdateSubjectRequest'];
+export type Exam = Schemas['Exam'];
+export type ExamList = Schemas['ExamList'];
+export type ExamType = Schemas['ExamType'];
+export type CreateExamRequest = Schemas['CreateExamRequest'];
+export type UpdateExamRequest = Schemas['UpdateExamRequest'];
 
 // ── Internal AI service (Python, services/ai): used by apps/api only ─────────────────
 export type {

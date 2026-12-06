@@ -299,6 +299,365 @@ components:
         - breakMinutes
         - maxDailyStudyMinutes
       additionalProperties: false
+    CourseList:
+      type: object
+      properties:
+        items:
+          type: array
+          items:
+            $ref: "#/components/schemas/Course"
+      required:
+        - items
+      additionalProperties: false
+    Course:
+      type: object
+      properties:
+        id:
+          type: string
+          format: uuid
+        name:
+          type: string
+        semesterNumber:
+          type: integer
+        academicYear:
+          type: string
+        startsOn:
+          type:
+            - string
+            - "null"
+          format: date
+        endsOn:
+          type:
+            - string
+            - "null"
+          format: date
+        isActive:
+          type: boolean
+        createdAt:
+          type: string
+          format: date-time
+      required:
+        - id
+        - name
+        - semesterNumber
+        - academicYear
+        - startsOn
+        - endsOn
+        - isActive
+        - createdAt
+      additionalProperties: false
+    CreateCourseRequest:
+      type: object
+      properties:
+        name:
+          type: string
+          minLength: 1
+          maxLength: 120
+          example: B.Tech CSE, Semester 5
+        semesterNumber:
+          type: integer
+          minimum: 1
+          maximum: 12
+        academicYear:
+          type: string
+          pattern: ^\d{4}-\d{2}$
+          example: 2026-27
+        startsOn:
+          type:
+            - string
+            - "null"
+          format: date
+          description: Calendar date
+          example: 2026-07-15
+        endsOn:
+          type:
+            - string
+            - "null"
+          format: date
+          description: Calendar date
+          example: 2026-07-15
+        isActive:
+          type: boolean
+          description: Default true. Making a course active deactivates the previous one.
+      required:
+        - name
+        - semesterNumber
+        - academicYear
+      additionalProperties: false
+    UpdateCourseRequest:
+      type: object
+      properties:
+        name:
+          type: string
+          minLength: 1
+          maxLength: 120
+          example: B.Tech CSE, Semester 5
+        semesterNumber:
+          type: integer
+          minimum: 1
+          maximum: 12
+        academicYear:
+          type: string
+          pattern: ^\d{4}-\d{2}$
+          example: 2026-27
+        startsOn:
+          type:
+            - string
+            - "null"
+          format: date
+          description: Calendar date
+          example: 2026-07-15
+        endsOn:
+          type:
+            - string
+            - "null"
+          format: date
+          description: Calendar date
+          example: 2026-07-15
+        isActive:
+          type: boolean
+          description: Default true. Making a course active deactivates the previous one.
+      additionalProperties: false
+    SubjectList:
+      type: object
+      properties:
+        items:
+          type: array
+          items:
+            $ref: "#/components/schemas/Subject"
+      required:
+        - items
+      additionalProperties: false
+    Subject:
+      type: object
+      properties:
+        id:
+          type: string
+          format: uuid
+        courseId:
+          type: string
+          format: uuid
+        name:
+          type: string
+        code:
+          type:
+            - string
+            - "null"
+        selfRatedFamiliarity:
+          type:
+            - integer
+            - "null"
+        color:
+          type:
+            - string
+            - "null"
+        createdAt:
+          type: string
+          format: date-time
+      required:
+        - id
+        - courseId
+        - name
+        - code
+        - selfRatedFamiliarity
+        - color
+        - createdAt
+      additionalProperties: false
+    CreateSubjectRequest:
+      type: object
+      properties:
+        name:
+          type: string
+          minLength: 1
+          maxLength: 120
+          example: Database Management Systems
+        code:
+          type:
+            - string
+            - "null"
+          maxLength: 20
+          example: CS501
+        selfRatedFamiliarity:
+          type:
+            - integer
+            - "null"
+          minimum: 0
+          maximum: 4
+          description: The student's own rating, 0 = never studied … 4 = confident. Only a weak starting point for mastery (student-knowledge-model.md).
+        color:
+          type:
+            - string
+            - "null"
+          pattern: ^#[0-9A-Fa-f]{6}$
+          description: UI colour. Omitted on create → the next colour from a fixed palette.
+      required:
+        - name
+      additionalProperties: false
+    UpdateSubjectRequest:
+      type: object
+      properties:
+        name:
+          type: string
+          minLength: 1
+          maxLength: 120
+          example: Database Management Systems
+        code:
+          type:
+            - string
+            - "null"
+          maxLength: 20
+          example: CS501
+        selfRatedFamiliarity:
+          type:
+            - integer
+            - "null"
+          minimum: 0
+          maximum: 4
+          description: The student's own rating, 0 = never studied … 4 = confident. Only a weak starting point for mastery (student-knowledge-model.md).
+        color:
+          type:
+            - string
+            - "null"
+          pattern: ^#[0-9A-Fa-f]{6}$
+          description: UI colour. Omitted on create → the next colour from a fixed palette.
+      additionalProperties: false
+    ExamList:
+      type: object
+      properties:
+        items:
+          type: array
+          items:
+            $ref: "#/components/schemas/Exam"
+      required:
+        - items
+      additionalProperties: false
+    Exam:
+      type: object
+      properties:
+        id:
+          type: string
+          format: uuid
+        subjectId:
+          type: string
+          format: uuid
+        title:
+          type: string
+        examType:
+          $ref: "#/components/schemas/ExamType"
+        startsAt:
+          type: string
+          format: date-time
+        durationMinutes:
+          type:
+            - integer
+            - "null"
+        totalMarks:
+          type:
+            - number
+            - "null"
+        unitIds:
+          type: array
+          items:
+            type: string
+            format: uuid
+          description: Empty = the whole subject
+        createdAt:
+          type: string
+          format: date-time
+      required:
+        - id
+        - subjectId
+        - title
+        - examType
+        - startsAt
+        - durationMinutes
+        - totalMarks
+        - unitIds
+        - createdAt
+      additionalProperties: false
+    ExamType:
+      type: string
+      enum:
+        - END_SEMESTER
+        - MID_SEMESTER
+        - CLASS_TEST
+        - QUIZ
+        - PRACTICAL
+        - OTHER
+    CreateExamRequest:
+      type: object
+      properties:
+        title:
+          type: string
+          minLength: 1
+          maxLength: 120
+          example: DBMS End-Semester
+        examType:
+          $ref: "#/components/schemas/ExamType"
+        startsAt:
+          type: string
+          format: date-time
+          description: Instant in UTC (the UI converts from the student's time zone)
+        durationMinutes:
+          type:
+            - integer
+            - "null"
+          minimum: 1
+          maximum: 1440
+        totalMarks:
+          type:
+            - number
+            - "null"
+          exclusiveMinimum: 0
+          maximum: 999.99
+          description: Half marks allowed (up to 2 decimals)
+        unitIds:
+          type: array
+          items:
+            type: string
+            format: uuid
+          maxItems: 50
+          description: Units of the same subject the exam covers. Empty or omitted = the whole subject.
+      required:
+        - title
+        - examType
+        - startsAt
+      additionalProperties: false
+    UpdateExamRequest:
+      type: object
+      properties:
+        title:
+          type: string
+          minLength: 1
+          maxLength: 120
+          example: DBMS End-Semester
+        examType:
+          $ref: "#/components/schemas/ExamType"
+        startsAt:
+          type: string
+          format: date-time
+          description: Instant in UTC (the UI converts from the student's time zone)
+        durationMinutes:
+          type:
+            - integer
+            - "null"
+          minimum: 1
+          maximum: 1440
+        totalMarks:
+          type:
+            - number
+            - "null"
+          exclusiveMinimum: 0
+          maximum: 999.99
+          description: Half marks allowed (up to 2 decimals)
+        unitIds:
+          type: array
+          items:
+            type: string
+            format: uuid
+          maxItems: 50
+          description: Units of the same subject the exam covers. Empty or omitted = the whole subject.
+      additionalProperties: false
   parameters: {}
 paths:
   /health:
@@ -573,6 +932,600 @@ paths:
                 $ref: "#/components/schemas/ErrorBody"
         "422":
           description: BUSINESS_RULE
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorBody"
+        "429":
+          description: RATE_LIMITED
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorBody"
+  /api/v1/courses:
+    get:
+      tags:
+        - Courses
+      summary: The student's courses (terms), active first
+      security: *a1
+      responses:
+        "200":
+          description: Courses
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/CourseList"
+        "401":
+          description: UNAUTHENTICATED | TOKEN_EXPIRED
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorBody"
+        "429":
+          description: RATE_LIMITED
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorBody"
+    post:
+      tags:
+        - Courses
+      summary: Create a course; by default it becomes the active one
+      security: *a1
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/CreateCourseRequest"
+      responses:
+        "201":
+          description: Created course
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Course"
+        "400":
+          description: VALIDATION_FAILED
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorBody"
+        "401":
+          description: UNAUTHENTICATED | TOKEN_EXPIRED
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorBody"
+        "409":
+          description: CONFLICT
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorBody"
+        "429":
+          description: RATE_LIMITED
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorBody"
+  /api/v1/courses/{id}:
+    patch:
+      tags:
+        - Courses
+      summary: "Change some fields of a course (isActive: true deactivates the others)"
+      security: *a1
+      parameters:
+        - schema:
+            type: string
+            format: uuid
+          required: true
+          name: id
+          in: path
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/UpdateCourseRequest"
+      responses:
+        "200":
+          description: Updated course
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Course"
+        "400":
+          description: VALIDATION_FAILED
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorBody"
+        "401":
+          description: UNAUTHENTICATED | TOKEN_EXPIRED
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorBody"
+        "404":
+          description: NOT_FOUND
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorBody"
+        "409":
+          description: CONFLICT
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorBody"
+        "429":
+          description: RATE_LIMITED
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorBody"
+    delete:
+      tags:
+        - Courses
+      summary: Delete a course with its subjects and everything under them
+      security: *a1
+      parameters:
+        - schema:
+            type: string
+            format: uuid
+          required: true
+          name: id
+          in: path
+      responses:
+        "204":
+          description: Deleted
+        "400":
+          description: VALIDATION_FAILED
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorBody"
+        "401":
+          description: UNAUTHENTICATED | TOKEN_EXPIRED
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorBody"
+        "404":
+          description: NOT_FOUND
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorBody"
+        "429":
+          description: RATE_LIMITED
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorBody"
+  /api/v1/courses/{courseId}/subjects:
+    get:
+      tags:
+        - Subjects
+      summary: Subjects of a course, in the order they were added
+      security: *a1
+      parameters:
+        - schema:
+            type: string
+            format: uuid
+          required: true
+          name: courseId
+          in: path
+      responses:
+        "200":
+          description: Subjects
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/SubjectList"
+        "400":
+          description: VALIDATION_FAILED
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorBody"
+        "401":
+          description: UNAUTHENTICATED | TOKEN_EXPIRED
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorBody"
+        "404":
+          description: NOT_FOUND
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorBody"
+        "429":
+          description: RATE_LIMITED
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorBody"
+    post:
+      tags:
+        - Subjects
+      summary: Add a subject to a course (names are unique per course, ignoring case)
+      security: *a1
+      parameters:
+        - schema:
+            type: string
+            format: uuid
+          required: true
+          name: courseId
+          in: path
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/CreateSubjectRequest"
+      responses:
+        "201":
+          description: Created subject
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Subject"
+        "400":
+          description: VALIDATION_FAILED
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorBody"
+        "401":
+          description: UNAUTHENTICATED | TOKEN_EXPIRED
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorBody"
+        "404":
+          description: NOT_FOUND
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorBody"
+        "409":
+          description: CONFLICT
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorBody"
+        "429":
+          description: RATE_LIMITED
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorBody"
+  /api/v1/subjects/{id}:
+    get:
+      tags:
+        - Subjects
+      summary: One subject
+      security: *a1
+      parameters:
+        - schema:
+            type: string
+            format: uuid
+          required: true
+          name: id
+          in: path
+      responses:
+        "200":
+          description: Subject
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Subject"
+        "400":
+          description: VALIDATION_FAILED
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorBody"
+        "401":
+          description: UNAUTHENTICATED | TOKEN_EXPIRED
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorBody"
+        "404":
+          description: NOT_FOUND
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorBody"
+        "429":
+          description: RATE_LIMITED
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorBody"
+    patch:
+      tags:
+        - Subjects
+      summary: Change some fields of a subject
+      security: *a1
+      parameters:
+        - schema:
+            type: string
+            format: uuid
+          required: true
+          name: id
+          in: path
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/UpdateSubjectRequest"
+      responses:
+        "200":
+          description: Updated subject
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Subject"
+        "400":
+          description: VALIDATION_FAILED
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorBody"
+        "401":
+          description: UNAUTHENTICATED | TOKEN_EXPIRED
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorBody"
+        "404":
+          description: NOT_FOUND
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorBody"
+        "409":
+          description: CONFLICT
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorBody"
+        "429":
+          description: RATE_LIMITED
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorBody"
+    delete:
+      tags:
+        - Subjects
+      summary: Delete a subject with its units, topics and exams
+      security: *a1
+      parameters:
+        - schema:
+            type: string
+            format: uuid
+          required: true
+          name: id
+          in: path
+      responses:
+        "204":
+          description: Deleted
+        "400":
+          description: VALIDATION_FAILED
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorBody"
+        "401":
+          description: UNAUTHENTICATED | TOKEN_EXPIRED
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorBody"
+        "404":
+          description: NOT_FOUND
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorBody"
+        "429":
+          description: RATE_LIMITED
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorBody"
+  /api/v1/subjects/{id}/exams:
+    get:
+      tags:
+        - Exams
+      summary: Upcoming exams of a subject, soonest first
+      security: *a1
+      parameters:
+        - schema:
+            type: string
+            format: uuid
+          required: true
+          name: id
+          in: path
+      responses:
+        "200":
+          description: Exams
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ExamList"
+        "400":
+          description: VALIDATION_FAILED
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorBody"
+        "401":
+          description: UNAUTHENTICATED | TOKEN_EXPIRED
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorBody"
+        "404":
+          description: NOT_FOUND
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorBody"
+        "429":
+          description: RATE_LIMITED
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorBody"
+    post:
+      tags:
+        - Exams
+      summary: Add an upcoming exam
+      description: "422 BUSINESS_RULE with details { rule: \"UNIT_NOT_IN_SUBJECT\", unitIds: [...] } when a unit is not one of this subject's units."
+      security: *a1
+      parameters:
+        - schema:
+            type: string
+            format: uuid
+          required: true
+          name: id
+          in: path
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/CreateExamRequest"
+      responses:
+        "201":
+          description: Created exam
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Exam"
+        "400":
+          description: VALIDATION_FAILED
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorBody"
+        "401":
+          description: UNAUTHENTICATED | TOKEN_EXPIRED
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorBody"
+        "404":
+          description: NOT_FOUND
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorBody"
+        "422":
+          description: BUSINESS_RULE
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorBody"
+        "429":
+          description: RATE_LIMITED
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorBody"
+  /api/v1/exams/{id}:
+    patch:
+      tags:
+        - Exams
+      summary: Change some fields of an exam (unitIds, when sent, replaces the whole set)
+      security: *a1
+      parameters:
+        - schema:
+            type: string
+            format: uuid
+          required: true
+          name: id
+          in: path
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/UpdateExamRequest"
+      responses:
+        "200":
+          description: Updated exam
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Exam"
+        "400":
+          description: VALIDATION_FAILED
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorBody"
+        "401":
+          description: UNAUTHENTICATED | TOKEN_EXPIRED
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorBody"
+        "404":
+          description: NOT_FOUND
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorBody"
+        "422":
+          description: BUSINESS_RULE
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorBody"
+        "429":
+          description: RATE_LIMITED
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorBody"
+    delete:
+      tags:
+        - Exams
+      summary: Delete an exam
+      security: *a1
+      parameters:
+        - schema:
+            type: string
+            format: uuid
+          required: true
+          name: id
+          in: path
+      responses:
+        "204":
+          description: Deleted
+        "400":
+          description: VALIDATION_FAILED
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorBody"
+        "401":
+          description: UNAUTHENTICATED | TOKEN_EXPIRED
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorBody"
+        "404":
+          description: NOT_FOUND
           content:
             application/json:
               schema:
