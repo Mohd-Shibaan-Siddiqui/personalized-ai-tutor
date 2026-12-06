@@ -2,7 +2,14 @@
 import request from 'supertest';
 import { afterAll, beforeEach, describe, expect, it } from 'vitest';
 import { createPrisma } from '../../src/lib/prisma.js';
-import { buildApp, registerUser, STRONG_PASSWORD } from '../api-helpers.js';
+import {
+  addCourseWithSubject,
+  buildApp,
+  client,
+  registerUser,
+  STRONG_PASSWORD,
+  VALID_COURSE,
+} from '../api-helpers.js';
 import { resetDatabase, testConfig } from '../helpers.js';
 
 const config = testConfig();
@@ -123,21 +130,36 @@ describe('PUT /profile', () => {
 });
 
 describe('POST /profile/onboarding/complete', () => {
-  it('refuses with 422 until the degree program is set, naming what is missing', async () => {
+  const complete = (token: string) =>
+    request(app).post('/api/v1/profile/onboarding/complete').auth(token, { type: 'bearer' });
+
+  it('refuses with 422 until profile, active course and a subject exist, naming what is missing', async () => {
     const { accessToken } = await registerUser(app);
-    const res = await request(app)
-      .post('/api/v1/profile/onboarding/complete')
-      .auth(accessToken, { type: 'bearer' });
-    expect(res.status).toBe(422);
-    expect(res.body.error).toMatchObject({
-      code: 'BUSINESS_RULE',
-      details: { rule: 'ONBOARDING_INCOMPLETE', missing: ['degreeProgram'] },
-    });
+    const api = client(app, accessToken);
+    const missing = async () => {
+      const res = await complete(accessToken);
+      expect(res.status).toBe(422);
+      expect(res.body.error).toMatchObject({
+        code: 'BUSINESS_RULE',
+        details: { rule: 'ONBOARDING_INCOMPLETE' },
+      });
+      return res.body.error.details.missing;
+    };
+    expect(await missing()).toEqual(['degreeProgram', 'activeCourse', 'subjects']);
+    await put(accessToken, validProfile);
+    // An inactive course doesn't count.
+    await api.post('/api/v1/courses', { ...VALID_COURSE, isActive: false });
+    expect(await missing()).toEqual(['activeCourse', 'subjects']);
+    const course = (await api.post('/api/v1/courses', VALID_COURSE)).body;
+    expect(await missing()).toEqual(['subjects']);
+    await api.post(`/api/v1/courses/${course.id}/subjects`, { name: 'DBMS' });
+    expect((await complete(accessToken)).status).toBe(200);
   });
 
   it('completes onboarding once, and later calls change nothing', async () => {
     const { accessToken, email } = await registerUser(app);
     await put(accessToken, validProfile);
+    await addCourseWithSubject(app, accessToken);
 
     const first = await request(app)
       .post('/api/v1/profile/onboarding/complete')

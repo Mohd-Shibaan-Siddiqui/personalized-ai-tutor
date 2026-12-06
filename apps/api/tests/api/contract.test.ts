@@ -31,6 +31,7 @@ import {
 } from '../../src/modules/syllabus/syllabus.schemas.js';
 import { buildOpenApiDocument } from '../../src/openapi/document.js';
 import {
+  addCourseWithSubject,
   buildApp,
   refreshTokenFrom,
   refreshWith,
@@ -97,6 +98,7 @@ describe('success responses match their documented schemas', () => {
     });
     expectMatches(profileResponse, put.body);
 
+    await addCourseWithSubject(app, reg.accessToken);
     const done = await request(app)
       .post('/api/v1/profile/onboarding/complete')
       .auth(reg.accessToken, bearer);

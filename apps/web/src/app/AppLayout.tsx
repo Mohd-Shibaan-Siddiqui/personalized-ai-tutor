@@ -8,6 +8,7 @@ type NavItem = { label: string; to?: string; comingIn?: string };
 
 export const NAV_ITEMS: NavItem[] = [
   { label: 'Dashboard', to: '/' },
+  { label: 'Subjects', to: '/subjects' },
   { label: 'Documents', comingIn: 'Phase 3' },
   { label: 'Learn', comingIn: 'Phase 4' },
   { label: 'Practice', comingIn: 'Phase 5' },
@@ -35,7 +36,7 @@ export function AppLayout() {
             {NAV_ITEMS.map((item) => (
               <li key={item.label}>
                 {item.to ? (
-                  <NavLink to={item.to} end className={linkClass}>
+                  <NavLink to={item.to} end={item.to === '/'} className={linkClass}>
                     {item.label}
                   </NavLink>
                 ) : (

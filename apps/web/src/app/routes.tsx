@@ -5,6 +5,8 @@ import { RegisterPage } from '../features/auth/RegisterPage';
 import { HomePage } from '../features/home/HomePage';
 import { OnboardingPage } from '../features/onboarding/OnboardingWizard';
 import { SettingsPage } from '../features/settings/SettingsPage';
+import { SubjectPage } from '../features/subjects/SubjectPage';
+import { SubjectsPage } from '../features/subjects/SubjectsPage';
 import { AppLayout } from './AppLayout';
 import { PublicOnly, RequireAuth, RequireOnboarding } from './guards';
 
@@ -38,6 +40,8 @@ export const routes: RouteObject[] = [
             element: <AppLayout />,
             children: [
               { path: '/', element: <HomePage /> },
+              { path: '/subjects', element: <SubjectsPage /> },
+              { path: '/subjects/:subjectId', element: <SubjectPage /> },
               { path: '/settings', element: <SettingsPage /> },
             ],
           },

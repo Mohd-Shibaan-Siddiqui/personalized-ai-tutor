@@ -23,18 +23,24 @@ export function createProfileService(deps: { prisma: PrismaClient; now?: () => D
   }
 
   /**
-   * Marks onboarding finished once the minimum setup exists. Phase 1 requires only the
-   * profile basics; Phase 2 adds "an active course with at least one subject"
-   * (docs/api-documentation.md § 7.2). Calling it again is harmless.
+   * Marks onboarding finished once the minimum setup exists (docs/api-documentation.md
+   * § 7.2): the profile basics and an active course with at least one subject. Every
+   * module needs a subject to work on. Calling it again is harmless.
    */
   async function completeOnboarding(userId: string) {
     const profile = await get(userId);
     if (profile.onboardingCompletedAt) return profile;
 
+    const activeCourse = await prisma.course.findFirst({
+      where: { userId, isActive: true },
+      select: { _count: { select: { subjects: true } } },
+    });
     const missing: string[] = [];
     if (!profile.degreeProgram) missing.push('degreeProgram');
+    if (!activeCourse) missing.push('activeCourse');
+    if (!activeCourse || activeCourse._count.subjects === 0) missing.push('subjects');
     if (missing.length > 0) {
-      throw new AppError('BUSINESS_RULE', 'Please finish your profile first.', {
+      throw new AppError('BUSINESS_RULE', 'Please finish the setup first.', {
         details: { rule: 'ONBOARDING_INCOMPLETE', missing },
       });
     }

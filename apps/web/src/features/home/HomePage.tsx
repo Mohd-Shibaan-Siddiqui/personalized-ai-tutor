@@ -1,7 +1,10 @@
-// Placeholder dashboard: welcome, setup progress and the four modules (roadmap § 4).
+// Dashboard: welcome, the current course's subjects, setup progress and the four
+// modules (roadmap § 4). Module pages arrive in later phases.
 import { Link } from 'react-router';
 import { useCurrentUser } from '../../app/auth';
 import { Card } from '../../components/ui/Card';
+import { useActiveCourse, useSubjects } from '../academics/api';
+import { SubjectDot } from '../academics/SubjectManager';
 
 const MODULES = [
   {
@@ -37,11 +40,14 @@ export function HomePage() {
         <p className="text-slate-600">Your study space is ready. More arrives with each update.</p>
       </div>
 
+      <YourSubjects />
+
       <Card className="space-y-3">
         <h2 className="text-lg font-semibold">Setup progress</h2>
         <ul className="space-y-1 text-sm">
           <li>✓ Profile and study preferences</li>
-          <li className="text-slate-500">○ Courses, subjects and syllabus (coming in Phase 2)</li>
+          <li>✓ Course and subjects</li>
+          <li className="text-slate-500">○ Upload your syllabus (coming in the next update)</li>
           <li className="text-slate-500">○ Upload your notes (coming in Phase 3)</li>
         </ul>
         <Link to="/settings" className="inline-block text-sm text-indigo-700 underline">
@@ -66,5 +72,43 @@ export function HomePage() {
         </ul>
       </section>
     </div>
+  );
+}
+
+function YourSubjects() {
+  const active = useActiveCourse();
+  const subjects = useSubjects(active.course?.id);
+  const items = subjects.data?.items ?? [];
+
+  return (
+    <section aria-labelledby="subjects-heading" className="space-y-3">
+      <div className="flex items-baseline gap-4">
+        <h2 id="subjects-heading" className="text-lg font-semibold">
+          Your subjects
+        </h2>
+        {active.course && <span className="text-sm text-slate-600">{active.course.name}</span>}
+        <Link to="/subjects" className="ml-auto text-sm text-indigo-700 underline">
+          Manage subjects
+        </Link>
+      </div>
+      {items.length > 0 && (
+        <ul className="grid gap-4 sm:grid-cols-3">
+          {items.map((subject) => (
+            <li key={subject.id}>
+              <Link
+                to={`/subjects/${subject.id}`}
+                className="block h-full rounded-lg border border-slate-200 bg-white p-4 shadow-sm hover:border-indigo-300 focus-visible:outline-2 focus-visible:outline-indigo-600"
+              >
+                <span className="flex items-center gap-2 font-semibold">
+                  <SubjectDot color={subject.color} />
+                  {subject.name}
+                </span>
+                {subject.code && <span className="text-sm text-slate-500">{subject.code}</span>}
+              </Link>
+            </li>
+          ))}
+        </ul>
+      )}
+    </section>
   );
 }

@@ -114,3 +114,10 @@ export async function studentWithSubject(app: Express, name = 'Asha', subjectNam
   };
   return { ...s, course, subject, addSubject, unit, topic };
 }
+
+/** The minimum academic setup onboarding requires: an active course with one subject. */
+export async function addCourseWithSubject(app: Express, token: string) {
+  const api = client(app, token);
+  const course = (await api.post('/api/v1/courses', VALID_COURSE)).body as { id: string };
+  await api.post(`/api/v1/courses/${course.id}/subjects`, { name: 'DBMS' });
+}

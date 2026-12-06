@@ -1,6 +1,6 @@
-// The onboarding wizard (phase-1-plan § 8). Steps 1 and 4 work now; steps 2 and 3
-// (courses, syllabus, exams) arrive in Phase 2 and are shown as placeholders.
-// Each step saves when you press its button, so nothing is lost if you leave halfway.
+// The onboarding wizard (phase-1-plan § 8, phase-2-plan § 8): profile → course and
+// subjects → exams (optional) → study preferences. Each step saves as you go, so nothing
+// is lost if you leave halfway.
 import type { Profile } from '@ai-tutor/contracts';
 import { useEffect, useRef, useState } from 'react';
 import { Navigate } from 'react-router';
@@ -10,15 +10,17 @@ import { Button } from '../../components/ui/Button';
 import { Card } from '../../components/ui/Card';
 import { FullPageSpinner } from '../../components/ui/Spinner';
 import { ApiError, errorMessage } from '../../lib/errors';
+import { CourseStep } from './CourseStep';
+import { ExamsStep } from './ExamsStep';
 import { PreferencesStep } from './PreferencesStep';
 import { ProfileStep } from './ProfileStep';
 import { useCompleteOnboarding } from './profileApi';
 
 const STEPS = [
-  { title: 'Your profile', available: true },
-  { title: 'Courses and subjects', available: false },
-  { title: 'Syllabus and exams', available: false },
-  { title: 'Study preferences', available: true },
+  { title: 'Your profile' },
+  { title: 'Course and subjects' },
+  { title: 'Upcoming exams' },
+  { title: 'Study preferences' },
 ] as const;
 
 export function OnboardingPage() {
@@ -57,6 +59,7 @@ function OnboardingWizard({ profile }: { profile: Profile }) {
           ? error.details?.missing
           : undefined;
       if (Array.isArray(missing) && missing.includes('degreeProgram')) setStep(0);
+      else if (Array.isArray(missing) && missing.length > 0) setStep(1); // course or subjects
       setFinishError(errorMessage(error));
     }
   }
@@ -107,18 +110,8 @@ function OnboardingWizard({ profile }: { profile: Profile }) {
           />
         )}
 
-        {!current.available && (
-          <div className="space-y-6">
-            <Alert tone="info">
-              Coming in the next update: you will add your {current.title.toLowerCase()} here. You
-              can skip this step for now.
-            </Alert>
-            <div className="flex justify-end gap-3">
-              {back}
-              <Button onClick={() => setStep((s) => s + 1)}>Continue</Button>
-            </div>
-          </div>
-        )}
+        {step === 1 && <CourseStep back={back} onContinue={() => setStep(2)} />}
+        {step === 2 && <ExamsStep back={back} onContinue={() => setStep(3)} />}
 
         {step === 3 && (
           <PreferencesStep
