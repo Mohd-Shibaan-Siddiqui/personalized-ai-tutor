@@ -1,0 +1,17 @@
+[
+  {"id": "exp-01", "subject": "DBMS", "level": "BEGINNER", "prompt": "Explain database normalization to a student who has just learned what a table is."},
+  {"id": "exp-02", "subject": "DBMS", "level": "ADVANCED", "prompt": "Explain why BCNF can lose dependency preservation, with an example decomposition."},
+  {"id": "exp-03", "subject": "DBMS", "level": "BEGINNER", "prompt": "Explain what a primary key and a foreign key are, with a small example of two tables."},
+  {"id": "exp-04", "subject": "DBMS", "level": "ADVANCED", "prompt": "Explain how two-phase locking guarantees conflict serializability, and why strict 2PL is used in practice."},
+  {"id": "exp-05", "subject": "DBMS", "level": "BEGINNER", "prompt": "Explain the difference between INNER JOIN and LEFT JOIN using two small tables."},
+  {"id": "exp-06", "subject": "DBMS", "level": "ADVANCED", "prompt": "Explain how a B+ tree index supports range queries and why it suits disk-based storage."},
+  {"id": "exp-07", "subject": "DBMS", "level": "BEGINNER", "prompt": "Explain what a transaction is and what the ACID properties mean, with a bank transfer example."},
+  {"id": "exp-08", "subject": "DBMS", "level": "ADVANCED", "prompt": "Explain the write-ahead logging rule and how it makes recovery after a crash possible."},
+  {"id": "exp-09", "subject": "CN", "level": "BEGINNER", "prompt": "Explain what the OSI model is and why networking is split into layers."},
+  {"id": "exp-10", "subject": "CN", "level": "ADVANCED", "prompt": "Explain TCP congestion control: slow start, congestion avoidance, fast retransmit and fast recovery."},
+  {"id": "exp-11", "subject": "CN", "level": "BEGINNER", "prompt": "Explain what an IP address and a subnet mask are, using a home network as the example."},
+  {"id": "exp-12", "subject": "CN", "level": "ADVANCED", "prompt": "Explain how distance-vector routing works and what the count-to-infinity problem is."},
+  {"id": "exp-13", "subject": "CN", "level": "BEGINNER", "prompt": "Explain the difference between TCP and UDP with everyday examples of when each is used."},
+  {"id": "exp-14", "subject": "CN", "level": "ADVANCED", "prompt": "Explain how CSMA/CD works and why it is not used in modern switched or wireless networks."},
+  {"id": "exp-15", "subject": "CN", "level": "BEGINNER", "prompt": "Explain what happens, step by step, when you type a website address into a browser and press Enter."}
+]

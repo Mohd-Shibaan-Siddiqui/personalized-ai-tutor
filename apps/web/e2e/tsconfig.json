@@ -1,0 +1,13 @@
+{
+  // Type-checks the E2E tests and the Playwright config. They run in Node (not the
+  // browser), so they get Node's types instead of the DOM-only app settings.
+  "extends": "../../../tsconfig.base.json",
+  "compilerOptions": {
+    "lib": ["ES2023", "DOM"],
+    "module": "NodeNext",
+    "moduleResolution": "NodeNext",
+    "types": ["node"],
+    "noEmit": true
+  },
+  "include": ["**/*.ts", "../playwright.config.ts"]
+}

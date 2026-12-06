@@ -1,0 +1,58 @@
+{
+  "name": "ai-tutor",
+  "private": true,
+  "type": "module",
+  "description": "Personalized AI Tutor & Intelligent Academic Productivity System",
+  "engines": {
+    "node": ">=24"
+  },
+  "workspaces": [
+    "apps/*",
+    "packages/*"
+  ],
+  "scripts": {
+    "lint": "eslint .",
+    "format": "prettier --write .",
+    "format:check": "prettier --check .",
+    "typecheck": "npm run typecheck --workspaces --if-present",
+    "test": "npm run test --workspaces --if-present",
+    "test:e2e": "npm run test:e2e -w @ai-tutor/web",
+    "db:up": "docker compose up -d --wait db",
+    "db:down": "docker compose down",
+    "db:reset": "docker compose down -v && docker compose up -d --wait db",
+    "db:logs": "docker compose logs db",
+    "db:verify": "docker compose exec -T db bash /scripts/verify-db.sh",
+    "setup:env": "node scripts/setup-env.mjs",
+    "dev:api": "npm run dev -w @ai-tutor/api",
+    "dev:web": "npm run dev -w @ai-tutor/web",
+    "dev:web:mock": "npm run dev:mock -w @ai-tutor/web",
+    "dev:ai": "uv run --directory services/ai uvicorn app.main:create_app --factory --host 127.0.0.1 --port 8000 --reload",
+    "lint:ai": "uv run --directory services/ai --all-groups ruff format --check . && uv run --directory services/ai --all-groups ruff check . && uv run --directory services/ai --all-groups mypy",
+    "test:ai": "uv run --directory services/ai pytest",
+    "db:migrate": "npm run db:migrate -w @ai-tutor/api",
+    "db:seed": "npm run db:seed -w @ai-tutor/api",
+    "db:status": "npm run db:status -w @ai-tutor/api",
+    "db:drift": "npm run db:drift -w @ai-tutor/api",
+    "contracts:generate": "npm run openapi -w @ai-tutor/api && npm run ai:openapi && npm run generate -w @ai-tutor/contracts",
+    "contracts:check": "node scripts/check-contracts.mjs",
+    "ai:openapi": "uv run --directory services/ai python -m scripts.export_openapi"
+  },
+  "devDependencies": {
+    "@eslint/js": "^10.0.1",
+    "eslint": "^10.16.0",
+    "eslint-config-prettier": "^10.1.9",
+    "globals": "^17.15.0",
+    "prettier": "^3.10.2",
+    "typescript": "~6.0.3",
+    "typescript-eslint": "^8.74.0"
+  },
+  "allowScripts": {
+    "@prisma/engines@7.10.1": true,
+    "prisma@7.10.1": true,
+    "esbuild@0.28.2": true,
+    "bcrypt@6.0.0": true
+  },
+  "overrides": {
+    "effect": "3.22.6"
+  }
+}

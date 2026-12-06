@@ -1,0 +1,17 @@
+{
+  "name": "@ai-tutor/contracts",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "description": "Generated API contracts: OpenAPI documents (Node public API, Python internal API) and TypeScript types (do not edit generated files)",
+  "exports": {
+    ".": "./src/index.ts"
+  },
+  "scripts": {
+    "generate": "openapi-typescript api.openapi.yaml -o src/generated/api.ts && openapi-typescript ai.openapi.json -o src/generated/ai.ts",
+    "typecheck": "tsc --noEmit"
+  },
+  "devDependencies": {
+    "openapi-typescript": "^7.13.0"
+  }
+}

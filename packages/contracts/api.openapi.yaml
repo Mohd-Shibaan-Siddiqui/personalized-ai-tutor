@@ -1,0 +1,586 @@
+# GENERATED FILE: do not edit. Source: apps/api/src/openapi/document.ts
+# Regenerate with: npm run contracts:generate
+openapi: 3.1.0
+info:
+  title: AI Tutor public API
+  version: 0.1.0
+  description: "Generated from the Zod schemas in apps/api. Do not edit by hand: run `npm run contracts:generate`. Conventions: docs/api-documentation.md."
+servers:
+  - url: /
+components:
+  securitySchemes:
+    bearerAuth:
+      type: http
+      scheme: bearer
+      bearerFormat: JWT
+      description: Access token from register/login/refresh (15 minutes). Memory only.
+    refreshCookie:
+      type: apiKey
+      in: cookie
+      name: tutor_rt
+      description: httpOnly refresh-token cookie set by the server (Path=/api/v1/auth). Requests that use it must also send an Origin header equal to the web app origin.
+  schemas:
+    Health:
+      type: object
+      properties:
+        status:
+          type: string
+          enum:
+            - ok
+            - degraded
+        db:
+          type: string
+          enum:
+            - ok
+            - unavailable
+        ai:
+          type: string
+          enum:
+            - ok
+            - unavailable
+        uptimeSeconds:
+          type: integer
+      required:
+        - status
+        - db
+        - ai
+        - uptimeSeconds
+      additionalProperties: false
+    AuthSession:
+      type: object
+      properties:
+        user:
+          $ref: "#/components/schemas/User"
+        accessToken:
+          type: string
+          description: JWT, valid 15 minutes. Keep it in memory only.
+        onboardingCompleted:
+          type: boolean
+      required:
+        - user
+        - accessToken
+        - onboardingCompleted
+      additionalProperties: false
+    User:
+      type: object
+      properties:
+        id:
+          type: string
+          format: uuid
+        email:
+          type: string
+        role:
+          $ref: "#/components/schemas/UserRole"
+      required:
+        - id
+        - email
+        - role
+      additionalProperties: false
+    UserRole:
+      type: string
+      enum:
+        - STUDENT
+        - ADMIN
+    ErrorBody:
+      type: object
+      properties:
+        error:
+          type: object
+          properties:
+            code:
+              $ref: "#/components/schemas/ErrorCode"
+            message:
+              type: string
+              description: Safe to show to the user.
+            details:
+              anyOf:
+                - type: array
+                  items:
+                    type: object
+                    properties:
+                      path:
+                        type: string
+                      message:
+                        type: string
+                    required:
+                      - path
+                      - message
+                    additionalProperties: false
+                - type: object
+                  additionalProperties: {}
+              description: "VALIDATION_FAILED: one entry per invalid field. BUSINESS_RULE: { rule, ... }."
+            requestId:
+              type: string
+          required:
+            - code
+            - message
+            - requestId
+          additionalProperties: false
+      required:
+        - error
+      additionalProperties: false
+    ErrorCode:
+      type: string
+      enum:
+        - VALIDATION_FAILED
+        - UNAUTHENTICATED
+        - TOKEN_EXPIRED
+        - INVALID_CREDENTIALS
+        - FORBIDDEN
+        - NOT_FOUND
+        - CONFLICT
+        - EMAIL_TAKEN
+        - DUPLICATE_DOCUMENT
+        - INVALID_STATE
+        - PAYLOAD_TOO_LARGE
+        - UNSUPPORTED_MEDIA_TYPE
+        - BUSINESS_RULE
+        - RATE_LIMITED
+        - INTERNAL
+        - AI_UNAVAILABLE
+        - AI_BUSY
+        - AI_TIMEOUT
+    RegisterRequest:
+      type: object
+      properties:
+        email:
+          type: string
+          maxLength: 254
+          format: email
+          example: student@example.com
+        password:
+          type: string
+          minLength: 10
+          maxLength: 64
+        fullName:
+          type: string
+          minLength: 1
+          maxLength: 120
+      required:
+        - email
+        - password
+        - fullName
+      additionalProperties: false
+    LoginRequest:
+      type: object
+      properties:
+        email:
+          type: string
+          maxLength: 254
+          format: email
+          example: student@example.com
+        password:
+          type: string
+          minLength: 1
+          maxLength: 64
+      required:
+        - email
+        - password
+      additionalProperties: false
+    AccessToken:
+      type: object
+      properties:
+        accessToken:
+          type: string
+      required:
+        - accessToken
+      additionalProperties: false
+    CurrentUser:
+      type: object
+      properties:
+        user:
+          $ref: "#/components/schemas/User"
+        profile:
+          anyOf:
+            - $ref: "#/components/schemas/Profile"
+            - type: "null"
+        onboardingCompleted:
+          type: boolean
+      required:
+        - user
+        - profile
+        - onboardingCompleted
+      additionalProperties: false
+    Profile:
+      type: object
+      properties:
+        fullName:
+          type: string
+        institution:
+          type:
+            - string
+            - "null"
+        degreeProgram:
+          type:
+            - string
+            - "null"
+        timezone:
+          type: string
+        explanationLanguage:
+          type: string
+        defaultExplanationLevel:
+          $ref: "#/components/schemas/ExplanationLevel"
+        preferredSessionMinutes:
+          type: integer
+        breakMinutes:
+          type: integer
+        maxDailyStudyMinutes:
+          type: integer
+        onboardingCompletedAt:
+          type:
+            - string
+            - "null"
+          format: date-time
+      required:
+        - fullName
+        - institution
+        - degreeProgram
+        - timezone
+        - explanationLanguage
+        - defaultExplanationLevel
+        - preferredSessionMinutes
+        - breakMinutes
+        - maxDailyStudyMinutes
+        - onboardingCompletedAt
+      additionalProperties: false
+    ExplanationLevel:
+      type: string
+      enum:
+        - BEGINNER
+        - INTERMEDIATE
+        - ADVANCED
+    UpdateProfileRequest:
+      type: object
+      properties:
+        fullName:
+          type: string
+          minLength: 1
+          maxLength: 120
+        institution:
+          type:
+            - string
+            - "null"
+          maxLength: 200
+        degreeProgram:
+          type:
+            - string
+            - "null"
+          maxLength: 120
+        timezone:
+          type: string
+          maxLength: 50
+          description: IANA time zone name
+          example: Asia/Kolkata
+        explanationLanguage:
+          type: string
+          pattern: ^[a-z]{2}(-[A-Z]{2})?$
+        defaultExplanationLevel:
+          $ref: "#/components/schemas/ExplanationLevel"
+        preferredSessionMinutes:
+          type: integer
+          minimum: 15
+          maximum: 180
+        breakMinutes:
+          type: integer
+          minimum: 0
+          maximum: 60
+        maxDailyStudyMinutes:
+          type: integer
+          minimum: 30
+          maximum: 720
+      required:
+        - fullName
+        - institution
+        - degreeProgram
+        - timezone
+        - explanationLanguage
+        - defaultExplanationLevel
+        - preferredSessionMinutes
+        - breakMinutes
+        - maxDailyStudyMinutes
+      additionalProperties: false
+  parameters: {}
+paths:
+  /health:
+    get:
+      tags:
+        - Operations
+      summary: Is the API up, and can it reach its dependencies?
+      responses:
+        "200":
+          description: Everything reachable
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Health"
+        "503":
+          description: A dependency is down
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Health"
+  /api/v1/auth/register:
+    post:
+      tags:
+        - Auth
+      summary: Create an account and profile, and log in
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/RegisterRequest"
+      responses:
+        "201":
+          description: Account created. Sets the refresh cookie.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/AuthSession"
+        "400":
+          description: VALIDATION_FAILED
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorBody"
+        "409":
+          description: EMAIL_TAKEN
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorBody"
+        "429":
+          description: RATE_LIMITED
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorBody"
+  /api/v1/auth/login:
+    post:
+      tags:
+        - Auth
+      summary: Log in
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/LoginRequest"
+      responses:
+        "200":
+          description: Logged in. Sets the refresh cookie.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/AuthSession"
+        "400":
+          description: VALIDATION_FAILED
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorBody"
+        "401":
+          description: INVALID_CREDENTIALS
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorBody"
+        "429":
+          description: RATE_LIMITED
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorBody"
+  /api/v1/auth/refresh:
+    post:
+      tags:
+        - Auth
+      summary: Exchange the refresh cookie for a new access token (rotates the cookie)
+      description: "Call once when the app loads and after a 401 TOKEN_EXPIRED. Never call it twice in parallel: reusing a refresh token ends the whole login (theft detection)."
+      security:
+        - refreshCookie: []
+      responses:
+        "200":
+          description: New access token. Sets a new refresh cookie.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/AccessToken"
+        "401":
+          description: UNAUTHENTICATED
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorBody"
+        "403":
+          description: FORBIDDEN
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorBody"
+        "429":
+          description: RATE_LIMITED
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorBody"
+  /api/v1/auth/logout:
+    post:
+      tags:
+        - Auth
+      summary: End this login and clear the refresh cookie
+      security:
+        - refreshCookie: []
+      responses:
+        "204":
+          description: Logged out (also when there was no session).
+        "403":
+          description: FORBIDDEN
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorBody"
+        "429":
+          description: RATE_LIMITED
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorBody"
+  /api/v1/auth/me:
+    get:
+      tags:
+        - Auth
+      summary: The current user, profile and onboarding state
+      security: &a1
+        - bearerAuth: []
+      responses:
+        "200":
+          description: Current user
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/CurrentUser"
+        "401":
+          description: UNAUTHENTICATED | TOKEN_EXPIRED
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorBody"
+        "429":
+          description: RATE_LIMITED
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorBody"
+  /api/v1/profile:
+    get:
+      tags:
+        - Profile
+      summary: The current student's profile
+      security: *a1
+      responses:
+        "200":
+          description: Profile
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Profile"
+        "401":
+          description: UNAUTHENTICATED | TOKEN_EXPIRED
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorBody"
+        "404":
+          description: NOT_FOUND
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorBody"
+        "429":
+          description: RATE_LIMITED
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorBody"
+    put:
+      tags:
+        - Profile
+      summary: Replace the editable profile fields (all fields required)
+      security: *a1
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/UpdateProfileRequest"
+      responses:
+        "200":
+          description: Updated profile
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Profile"
+        "400":
+          description: VALIDATION_FAILED
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorBody"
+        "401":
+          description: UNAUTHENTICATED | TOKEN_EXPIRED
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorBody"
+        "404":
+          description: NOT_FOUND
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorBody"
+        "429":
+          description: RATE_LIMITED
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorBody"
+  /api/v1/profile/onboarding/complete:
+    post:
+      tags:
+        - Profile
+      summary: Mark onboarding finished once the minimum setup exists
+      description: '422 BUSINESS_RULE with details { rule: "ONBOARDING_INCOMPLETE", missing: [...] } until the required pieces exist. Calling it again returns the profile unchanged.'
+      security: *a1
+      responses:
+        "200":
+          description: Profile with onboardingCompletedAt set
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Profile"
+        "401":
+          description: UNAUTHENTICATED | TOKEN_EXPIRED
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorBody"
+        "404":
+          description: NOT_FOUND
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorBody"
+        "422":
+          description: BUSINESS_RULE
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorBody"
+        "429":
+          description: RATE_LIMITED
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorBody"
+webhooks: {}

@@ -1,0 +1,46 @@
+[project]
+name = "ai-tutor-ai"
+version = "0.1.0"
+description = "Internal AI service: local LLM (Ollama), embeddings, RAG and generation. Called only by the Node API."
+requires-python = ">=3.12,<3.13"
+dependencies = [
+    "fastapi>=0.165,<1",
+    "uvicorn[standard]>=0.55",
+    "pydantic>=2.14,<3",
+    "pydantic-settings>=2.16,<3",
+    "httpx>=0.29,<1",
+]
+
+[dependency-groups]
+dev = ["pytest>=9.2", "ruff>=0.17", "mypy>=2.4"]
+# Only for the model bake-off (eval/bakeoff): system memory readings.
+bakeoff = ["psutil>=7.2", "types-psutil"]
+
+[tool.uv]
+package = false
+
+# ── Ruff: linter + formatter ────────────────────────────────────────────────
+[tool.ruff]
+line-length = 100
+target-version = "py312"
+
+[tool.ruff.lint]
+# E/W style, F pyflakes, I import order, B bugbear, UP modern syntax, S security (bandit),
+# ASYNC async pitfalls, RUF ruff's own checks.
+select = ["E", "W", "F", "I", "B", "UP", "S", "ASYNC", "RUF"]
+
+[tool.ruff.lint.per-file-ignores]
+"tests/**" = ["S101", "S105", "S106"] # asserts and fake secrets are fine in tests
+"eval/**" = ["S311"]                  # random.shuffle for rating sheets is not security
+
+# ── mypy: strict type checking ─────────────────────────────────────────────
+[tool.mypy]
+python_version = "3.12"
+strict = true
+plugins = ["pydantic.mypy"]
+files = ["app", "tests", "scripts", "eval"]
+
+# ── pytest ──────────────────────────────────────────────────────────────────
+[tool.pytest.ini_options]
+testpaths = ["tests"]
+addopts = "-ra --strict-markers"
