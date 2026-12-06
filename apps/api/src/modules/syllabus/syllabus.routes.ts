@@ -1,7 +1,16 @@
 // /api/v1 syllabus routes: the tree, units and topics (behind authenticate()).
 import { Router } from 'express';
 import { currentUserId } from '../../middleware/authenticate.js';
-import { pathId, validateBody } from '../../middleware/validate.js';
+import { parseInput, pathId, validateBody } from '../../middleware/validate.js';
+import { toJobDto } from '../jobs/jobs.dto.js';
+import {
+  confirmSyllabusBody,
+  draftQuery,
+  extractSyllabusBody,
+  type ConfirmSyllabusBody,
+  type ExtractSyllabusBody,
+} from './import.schemas.js';
+import type { SyllabusImportService } from './import.service.js';
 import {
   createTopicBody,
   createUnitBody,
@@ -17,12 +26,51 @@ import {
 import type { SyllabusService } from './syllabus.service.js';
 import { toTopicDto, toUnitDto } from './tree.js';
 
-export function syllabusRouter({ syllabus }: { syllabus: SyllabusService }): Router {
+export function syllabusRouter({
+  syllabus,
+  syllabusImport,
+}: {
+  syllabus: SyllabusService;
+  syllabusImport: SyllabusImportService;
+}): Router {
   const router = Router();
 
   router.get('/subjects/:id/syllabus', async (req, res) => {
     res.json(await syllabus.getTree(currentUserId(req), pathId(req)));
   });
+
+  // ── Import: extract → draft → confirm ──
+  router.post(
+    '/subjects/:id/syllabus/extract',
+    validateBody(extractSyllabusBody),
+    async (req, res) => {
+      const job = await syllabusImport.extract(
+        currentUserId(req),
+        pathId(req),
+        req.body as ExtractSyllabusBody,
+      );
+      res.status(202).location(`/api/v1/jobs/${job.id}`).json(toJobDto(job));
+    },
+  );
+
+  router.get('/subjects/:id/syllabus/draft', async (req, res) => {
+    const { jobId } = parseInput(draftQuery, req.query, 'Query is invalid.');
+    res.json(await syllabusImport.draft(currentUserId(req), pathId(req), jobId));
+  });
+
+  router.post(
+    '/subjects/:id/syllabus/confirm',
+    validateBody(confirmSyllabusBody),
+    async (req, res) => {
+      res.json(
+        await syllabusImport.confirm(
+          currentUserId(req),
+          pathId(req),
+          req.body as ConfirmSyllabusBody,
+        ),
+      );
+    },
+  );
 
   router.post('/subjects/:id/units', validateBody(createUnitBody), async (req, res) => {
     const unit = await syllabus.createUnit(

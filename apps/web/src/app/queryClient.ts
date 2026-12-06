@@ -11,6 +11,9 @@ export const queryKeys = {
   syllabus: (subjectId: string) => ['subjects', subjectId, 'syllabus'] as const,
   graph: (subjectId: string) => ['subjects', subjectId, 'graph'] as const,
   exams: (subjectId: string) => ['subjects', subjectId, 'exams'] as const,
+  /** Not under `subject`: saving the syllabus must not refetch a draft that is now saved. */
+  draft: (subjectId: string, jobId: string) => ['drafts', subjectId, jobId] as const,
+  job: (jobId: string) => ['jobs', jobId] as const,
 };
 
 export function createQueryClient(): QueryClient {

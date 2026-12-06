@@ -28,7 +28,14 @@ export type MockUnit = Owned<Unit>;
 export type MockTopic = Owned<Topic> & { normalizedTitle: string };
 /** fingerprint stands in for the real sha256 column (duplicate uploads). */
 export type MockDocument = Owned<DocumentRecord> & { fingerprint: string };
-export type MockJob = Owned<Job> & { documentId: string | null };
+export type MockJob = Owned<Job> & {
+  documentId: string | null;
+  /** Syllabus extraction: the subject (in the real payload), when the draft was saved,
+   * and a failure the mock should simulate. */
+  subjectId?: string | null;
+  finalizedAt?: string | null;
+  failMessage?: string | null;
+};
 
 type MockState = {
   users: MockUser[];

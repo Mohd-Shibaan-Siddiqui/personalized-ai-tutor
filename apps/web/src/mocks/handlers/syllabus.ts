@@ -16,18 +16,11 @@ import type {
   UpdateUnitRequest,
 } from '@ai-tutor/contracts';
 import { http, HttpResponse } from 'msw';
+import { normalizeTitle } from '../../lib/titles';
 import { db, type MockTopic, type MockUnit, type MockUser, type Owned } from '../db';
 import { errorResponse, requireUser } from '../http';
 
 const MAX_DEPTH = 3;
-
-/** apps/api/src/modules/syllabus/titles.ts */
-const normalizeTitle = (title: string) =>
-  title
-    .normalize('NFKC')
-    .toLowerCase()
-    .replace(/[^\p{L}\p{N}]+/gu, ' ')
-    .trim();
 
 const rule = (code: string, message: string, details: Record<string, unknown> = {}) =>
   errorResponse(422, 'BUSINESS_RULE', message, { rule: code, ...details });
@@ -121,7 +114,7 @@ function findPath(userId: string, from: string, to: string): string[] | null {
   return null;
 }
 
-function buildTree(subjectId: string): Syllabus {
+export function buildTree(subjectId: string): Syllabus {
   const topics = [...subjectTopics(subjectId)].sort((a, b) => a.position - b.position);
   const node = (t: MockTopic): TopicNode => {
     const { subjectId: _s, unitId: _u, parentTopicId: _p, ...fields } = topicDto(t);

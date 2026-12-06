@@ -1,6 +1,5 @@
-// Onboarding step 3 (optional): upcoming exams per subject. Uploading a syllabus to
-// extract the topic tree arrives in a later update (phase-2-plan step 7); until then the
-// tree can be built by hand on each subject's page.
+// Onboarding step 3 (optional): upcoming exams per subject. The syllabus is uploaded on
+// each subject's page after onboarding (it needs a review screen of its own).
 import type { ReactNode } from 'react';
 import { Alert } from '../../components/ui/Alert';
 import { Button } from '../../components/ui/Button';
@@ -21,7 +20,7 @@ export function ExamsStep({ onContinue, back }: { onContinue: () => void; back: 
     <div className="space-y-6">
       <Alert tone="info">
         Add the exams you already know about, so the planner can work towards them. You can skip
-        this and add them later. Uploading your syllabus arrives in a coming update.
+        this and add them later. After this step, upload each subject's syllabus on its page.
       </Alert>
       {subjects.data.items.map((subject) => (
         <section key={subject.id} aria-labelledby={`exams-${subject.id}`} className="space-y-3">

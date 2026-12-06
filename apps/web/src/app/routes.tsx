@@ -7,6 +7,7 @@ import { OnboardingPage } from '../features/onboarding/OnboardingWizard';
 import { SettingsPage } from '../features/settings/SettingsPage';
 import { SubjectPage } from '../features/subjects/SubjectPage';
 import { SubjectsPage } from '../features/subjects/SubjectsPage';
+import { SyllabusReviewPage } from '../features/subjects/SyllabusReviewPage';
 import { AppLayout } from './AppLayout';
 import { PublicOnly, RequireAuth, RequireOnboarding } from './guards';
 
@@ -42,6 +43,10 @@ export const routes: RouteObject[] = [
               { path: '/', element: <HomePage /> },
               { path: '/subjects', element: <SubjectsPage /> },
               { path: '/subjects/:subjectId', element: <SubjectPage /> },
+              {
+                path: '/subjects/:subjectId/syllabus/review/:jobId',
+                element: <SyllabusReviewPage />,
+              },
               { path: '/settings', element: <SettingsPage /> },
             ],
           },

@@ -43,7 +43,7 @@ function lines(text: string): string[] {
 }
 
 export function TopicDetails({ topic, onClose }: { topic: TopicNode; onClose: () => void }) {
-  const { actions, units, index } = useTree();
+  const { actions, units, index, draft } = useTree();
   const topLevel = index.get(topic.id)?.parentId === null;
   const currentUnit = index.get(topic.id)?.unitId ?? '';
   const id = `topic-${topic.id}`;
@@ -147,7 +147,8 @@ export function TopicDetails({ topic, onClose }: { topic: TopicNode; onClose: ()
           </Button>
         </div>
       </form>
-      <PrerequisitesEditor topic={topic} />
+      {/* While reviewing a draft, suggested prerequisites are reviewed in their own list. */}
+      {!draft && <PrerequisitesEditor topic={topic} />}
     </div>
   );
 }

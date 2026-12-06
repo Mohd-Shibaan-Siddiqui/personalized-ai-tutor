@@ -6,6 +6,7 @@ import type { DocumentUploadResponse, Job } from '@ai-tutor/contracts';
 import { http, HttpResponse } from 'msw';
 import { db, fileBytes, type MockDocument, type MockJob, type MockUser } from '../db';
 import { errorResponse, requireUser } from '../http';
+import { advanceMockJob } from './syllabusImport';
 
 const MAX_UPLOAD_BYTES = 25 * 1024 * 1024;
 const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
@@ -43,8 +44,15 @@ function publicDocument(doc: MockDocument): DocumentUploadResponse['document'] {
   return rest;
 }
 
-function publicJob(job: MockJob): Job {
-  const { userId: _owner, documentId: _doc, ...rest } = job;
+export function publicJob(job: MockJob): Job {
+  const {
+    userId: _owner,
+    documentId: _doc,
+    subjectId: _subject,
+    finalizedAt: _final,
+    failMessage: _fail,
+    ...rest
+  } = job;
   return rest;
 }
 
@@ -179,7 +187,9 @@ export const documentHandlers = [
     const user = requireUser(request);
     if (user instanceof Response) return user;
     const job = ownJob(user, params.id);
-    return job ? HttpResponse.json(publicJob(job)) : notFound('Job');
+    if (!job) return notFound('Job');
+    advanceMockJob(job); // mock extraction jobs move on with each poll
+    return HttpResponse.json(publicJob(job));
   }),
 
   http.post('/api/v1/jobs/:id/cancel', ({ request, params }) => {

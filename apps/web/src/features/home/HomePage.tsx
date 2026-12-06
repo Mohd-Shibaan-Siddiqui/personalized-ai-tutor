@@ -47,7 +47,7 @@ export function HomePage() {
         <ul className="space-y-1 text-sm">
           <li>✓ Profile and study preferences</li>
           <li>✓ Course and subjects</li>
-          <li className="text-slate-500">○ Upload your syllabus (coming in the next update)</li>
+          <li className="text-slate-500">○ Upload your syllabus (on each subject's page)</li>
           <li className="text-slate-500">○ Upload your notes (coming in Phase 3)</li>
         </ul>
         <Link to="/settings" className="inline-block text-sm text-indigo-700 underline">

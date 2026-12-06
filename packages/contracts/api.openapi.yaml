@@ -137,6 +137,7 @@ components:
         - BUSINESS_RULE
         - RATE_LIMITED
         - INTERNAL
+        - JOB_RESULT_INVALID
         - AI_UNAVAILABLE
         - AI_BUSY
         - AI_TIMEOUT
@@ -757,6 +758,762 @@ components:
         - EXTRACTED
         - EXTRACTED_EDITED
         - MANUAL
+    Job:
+      type: object
+      properties:
+        id:
+          type: string
+          format: uuid
+        type:
+          $ref: "#/components/schemas/JobType"
+        status:
+          $ref: "#/components/schemas/JobStatus"
+        progress:
+          type:
+            - integer
+            - "null"
+          minimum: 0
+          maximum: 100
+        errorMessage:
+          type:
+            - string
+            - "null"
+          description: Safe to show to the student
+        createdAt:
+          type: string
+          format: date-time
+        finishedAt:
+          type:
+            - string
+            - "null"
+          format: date-time
+        links:
+          type: object
+          properties:
+            resource:
+              type:
+                - string
+                - "null"
+              description: What the job produces, to fetch after SUCCEEDED (e.g. the syllabus draft)
+          required:
+            - resource
+          additionalProperties: false
+      required:
+        - id
+        - type
+        - status
+        - progress
+        - errorMessage
+        - createdAt
+        - finishedAt
+        - links
+      additionalProperties: false
+    JobType:
+      type: string
+      enum:
+        - DOCUMENT_INGEST
+        - SYLLABUS_EXTRACTION
+        - PYQ_EXTRACTION
+        - TEACHER_MATERIAL_ANALYSIS
+        - ANSWER_EVALUATION
+        - MATERIAL_GENERATION
+    JobStatus:
+      type: string
+      enum:
+        - PENDING
+        - RUNNING
+        - SUCCEEDED
+        - FAILED
+        - CANCELLED
+    ExtractSyllabusRequest:
+      type: object
+      properties:
+        documentId:
+          type: string
+          format: uuid
+          description: An uploaded SYLLABUS document of this subject
+      required:
+        - documentId
+      additionalProperties: false
+    SyllabusDraft:
+      type: object
+      properties:
+        units:
+          type: array
+          items:
+            type: object
+            properties:
+              id:
+                type: string
+                pattern: ^tmp-\d{1,6}$
+                description: Temporary ID, unique across the units and topics of one draft
+              unitNumber:
+                type: integer
+                minimum: 1
+                maximum: 50
+              title:
+                type: string
+                minLength: 1
+                maxLength: 200
+              topics:
+                type: array
+                items:
+                  $ref: "#/components/schemas/DraftTopic"
+            required:
+              - id
+              - unitNumber
+              - title
+              - topics
+            additionalProperties: false
+          maxItems: 50
+        topicsWithoutUnit:
+          type: array
+          items:
+            $ref: "#/components/schemas/DraftTopic"
+        suggestedPrerequisites:
+          type: array
+          items:
+            type: object
+            properties:
+              fromTempId:
+                type: string
+                pattern: ^tmp-\d{1,6}$
+                description: Learned first (the prerequisite)
+              toTempId:
+                type: string
+                pattern: ^tmp-\d{1,6}$
+                description: The topic that needs it
+              strength:
+                type: string
+                enum:
+                  - REQUIRED
+                  - HELPFUL
+            required:
+              - fromTempId
+              - toTempId
+              - strength
+            additionalProperties: false
+        warnings:
+          type: array
+          items:
+            $ref: "#/components/schemas/DraftWarning"
+        extraction:
+          type: object
+          properties:
+            method:
+              type: string
+              enum:
+                - RULES
+                - LLM
+            model:
+              type:
+                - string
+                - "null"
+            promptVersion:
+              type:
+                - string
+                - "null"
+            pageCount:
+              type: integer
+              minimum: 0
+          required:
+            - method
+            - model
+            - promptVersion
+            - pageCount
+          additionalProperties: false
+        jobId:
+          type: string
+          format: uuid
+        subjectId:
+          type: string
+          format: uuid
+        documentId:
+          type:
+            - string
+            - "null"
+          format: uuid
+      required:
+        - units
+        - topicsWithoutUnit
+        - suggestedPrerequisites
+        - warnings
+        - extraction
+        - jobId
+        - subjectId
+        - documentId
+      additionalProperties: false
+    DraftTopic:
+      type: object
+      properties:
+        id:
+          type: string
+          pattern: ^tmp-\d{1,6}$
+          description: Temporary ID, unique across the units and topics of one draft
+        title:
+          type: string
+          minLength: 1
+          maxLength: 200
+        position:
+          type: integer
+          minimum: 0
+        learningObjectives:
+          type: array
+          items:
+            type: string
+            maxLength: 300
+          maxItems: 20
+        estimatedMinutes:
+          type:
+            - integer
+            - "null"
+          minimum: 1
+          maximum: 1000
+        difficulty:
+          type:
+            - integer
+            - "null"
+          minimum: 1
+          maximum: 5
+        syllabusWeight:
+          type: number
+          exclusiveMinimum: 0
+          maximum: 9.999
+        source:
+          type: string
+          enum:
+            - EXTRACTED
+        children:
+          type: array
+          items:
+            $ref: "#/components/schemas/DraftTopicDepth1"
+      required:
+        - id
+        - title
+        - position
+        - learningObjectives
+        - estimatedMinutes
+        - difficulty
+        - syllabusWeight
+        - source
+        - children
+      additionalProperties: false
+    DraftTopicDepth1:
+      type: object
+      properties:
+        id:
+          type: string
+          pattern: ^tmp-\d{1,6}$
+          description: Temporary ID, unique across the units and topics of one draft
+        title:
+          type: string
+          minLength: 1
+          maxLength: 200
+        position:
+          type: integer
+          minimum: 0
+        learningObjectives:
+          type: array
+          items:
+            type: string
+            maxLength: 300
+          maxItems: 20
+        estimatedMinutes:
+          type:
+            - integer
+            - "null"
+          minimum: 1
+          maximum: 1000
+        difficulty:
+          type:
+            - integer
+            - "null"
+          minimum: 1
+          maximum: 5
+        syllabusWeight:
+          type: number
+          exclusiveMinimum: 0
+          maximum: 9.999
+        source:
+          type: string
+          enum:
+            - EXTRACTED
+        children:
+          type: array
+          items:
+            $ref: "#/components/schemas/DraftTopicDepth2"
+      required:
+        - id
+        - title
+        - position
+        - learningObjectives
+        - estimatedMinutes
+        - difficulty
+        - syllabusWeight
+        - source
+        - children
+      additionalProperties: false
+    DraftTopicDepth2:
+      type: object
+      properties:
+        id:
+          type: string
+          pattern: ^tmp-\d{1,6}$
+          description: Temporary ID, unique across the units and topics of one draft
+        title:
+          type: string
+          minLength: 1
+          maxLength: 200
+        position:
+          type: integer
+          minimum: 0
+        learningObjectives:
+          type: array
+          items:
+            type: string
+            maxLength: 300
+          maxItems: 20
+        estimatedMinutes:
+          type:
+            - integer
+            - "null"
+          minimum: 1
+          maximum: 1000
+        difficulty:
+          type:
+            - integer
+            - "null"
+          minimum: 1
+          maximum: 5
+        syllabusWeight:
+          type: number
+          exclusiveMinimum: 0
+          maximum: 9.999
+        source:
+          type: string
+          enum:
+            - EXTRACTED
+        children:
+          type: array
+          items:
+            $ref: "#/components/schemas/DraftTopicDepth3"
+      required:
+        - id
+        - title
+        - position
+        - learningObjectives
+        - estimatedMinutes
+        - difficulty
+        - syllabusWeight
+        - source
+        - children
+      additionalProperties: false
+    DraftTopicDepth3:
+      type: object
+      properties:
+        id:
+          type: string
+          pattern: ^tmp-\d{1,6}$
+          description: Temporary ID, unique across the units and topics of one draft
+        title:
+          type: string
+          minLength: 1
+          maxLength: 200
+        position:
+          type: integer
+          minimum: 0
+        learningObjectives:
+          type: array
+          items:
+            type: string
+            maxLength: 300
+          maxItems: 20
+        estimatedMinutes:
+          type:
+            - integer
+            - "null"
+          minimum: 1
+          maximum: 1000
+        difficulty:
+          type:
+            - integer
+            - "null"
+          minimum: 1
+          maximum: 5
+        syllabusWeight:
+          type: number
+          exclusiveMinimum: 0
+          maximum: 9.999
+        source:
+          type: string
+          enum:
+            - EXTRACTED
+        children:
+          type: array
+          items: {}
+          maxItems: 0
+      required:
+        - id
+        - title
+        - position
+        - learningObjectives
+        - estimatedMinutes
+        - difficulty
+        - syllabusWeight
+        - source
+        - children
+      additionalProperties: false
+    DraftWarning:
+      type: object
+      properties:
+        code:
+          $ref: "#/components/schemas/DraftWarningCode"
+        message:
+          type: string
+          description: Safe to show to the student
+        tempId:
+          type:
+            - string
+            - "null"
+          pattern: ^tmp-\d{1,6}$
+          description: Temporary ID, unique across the units and topics of one draft
+      required:
+        - code
+        - message
+        - tempId
+      additionalProperties: false
+    DraftWarningCode:
+      type: string
+      enum:
+        - NO_UNITS_FOUND
+        - EMPTY_UNIT
+        - DUPLICATE_MERGED
+        - DEPTH_FLATTENED
+        - LONG_TITLE
+        - SINGLE_WORD_TOPIC
+        - NOT_IN_SOURCE
+        - UNIT_TEXT_TRUNCATED
+        - UNIT_EXTRACTED_BY_RULES
+        - UNIT_RENUMBERED
+        - TOO_MANY_TOPICS
+        - PREREQUISITES_DROPPED
+        - PREREQUISITES_UNAVAILABLE
+    ConfirmSyllabusResponse:
+      type: object
+      properties:
+        syllabus:
+          $ref: "#/components/schemas/Syllabus"
+        notInNewSyllabus:
+          type: array
+          items:
+            type: object
+            properties:
+              id:
+                type: string
+                format: uuid
+              title:
+                type: string
+            required:
+              - id
+              - title
+            additionalProperties: false
+          description: "MERGE: existing topics the new syllabus doesn't contain. Kept; the student decides."
+        summary:
+          type: object
+          properties:
+            unitsAdded:
+              type: integer
+            topicsAdded:
+              type: integer
+            topicsMatched:
+              type: integer
+            prerequisitesAdded:
+              type: integer
+          required:
+            - unitsAdded
+            - topicsAdded
+            - topicsMatched
+            - prerequisitesAdded
+          additionalProperties: false
+      required:
+        - syllabus
+        - notInNewSyllabus
+        - summary
+      additionalProperties: false
+    ConfirmSyllabusRequest:
+      type: object
+      properties:
+        jobId:
+          type: string
+          format: uuid
+        mode:
+          type: string
+          enum:
+            - REPLACE
+            - MERGE
+          description: "REPLACE: only for a subject without units and topics. MERGE: units match by number, topics by normalized title under the same parent; existing topics are never deleted."
+        tree:
+          type: object
+          properties:
+            units:
+              type: array
+              items:
+                type: object
+                properties:
+                  id:
+                    type: string
+                    pattern: ^(tmp|new)-\d{1,6}$
+                    description: The draft's temporary ID ("tmp-N"), or "new-N" for a unit or topic added during review
+                  unitNumber:
+                    type: integer
+                    minimum: 1
+                    maximum: 50
+                  title:
+                    type: string
+                    minLength: 1
+                    maxLength: 200
+                  topics:
+                    type: array
+                    items:
+                      $ref: "#/components/schemas/ConfirmTopic"
+                required:
+                  - id
+                  - unitNumber
+                  - title
+                  - topics
+                additionalProperties: false
+              maxItems: 50
+            topicsWithoutUnit:
+              type: array
+              items:
+                $ref: "#/components/schemas/ConfirmTopic"
+            suggestedPrerequisites:
+              type: array
+              items:
+                type: object
+                properties:
+                  fromTempId:
+                    type: string
+                    pattern: ^(tmp|new)-\d{1,6}$
+                    description: Learned first (the prerequisite)
+                  toTempId:
+                    type: string
+                    pattern: ^(tmp|new)-\d{1,6}$
+                    description: The topic that needs it
+                  strength:
+                    type: string
+                    enum:
+                      - REQUIRED
+                      - HELPFUL
+                required:
+                  - fromTempId
+                  - toTempId
+                  - strength
+                additionalProperties: false
+              maxItems: 2000
+              description: The suggestions the student kept; stored as AI_SUGGESTED
+          required:
+            - units
+            - topicsWithoutUnit
+            - suggestedPrerequisites
+          additionalProperties: false
+      required:
+        - jobId
+        - mode
+        - tree
+      additionalProperties: false
+    ConfirmTopic:
+      type: object
+      properties:
+        id:
+          type: string
+          pattern: ^(tmp|new)-\d{1,6}$
+          description: The draft's temporary ID ("tmp-N"), or "new-N" for a unit or topic added during review
+        title:
+          type: string
+          minLength: 1
+          maxLength: 200
+        description:
+          type:
+            - string
+            - "null"
+          maxLength: 2000
+        learningObjectives:
+          type: array
+          items:
+            type: string
+            minLength: 1
+            maxLength: 300
+          maxItems: 20
+        estimatedMinutes:
+          type:
+            - integer
+            - "null"
+          minimum: 1
+          maximum: 1000
+        difficulty:
+          type:
+            - integer
+            - "null"
+          minimum: 1
+          maximum: 5
+        syllabusWeight:
+          type: number
+          exclusiveMinimum: 0
+          maximum: 9.999
+        children:
+          type: array
+          items:
+            $ref: "#/components/schemas/ConfirmTopicDepth1"
+      required:
+        - id
+        - title
+        - children
+      additionalProperties: false
+    ConfirmTopicDepth1:
+      type: object
+      properties:
+        id:
+          type: string
+          pattern: ^(tmp|new)-\d{1,6}$
+          description: The draft's temporary ID ("tmp-N"), or "new-N" for a unit or topic added during review
+        title:
+          type: string
+          minLength: 1
+          maxLength: 200
+        description:
+          type:
+            - string
+            - "null"
+          maxLength: 2000
+        learningObjectives:
+          type: array
+          items:
+            type: string
+            minLength: 1
+            maxLength: 300
+          maxItems: 20
+        estimatedMinutes:
+          type:
+            - integer
+            - "null"
+          minimum: 1
+          maximum: 1000
+        difficulty:
+          type:
+            - integer
+            - "null"
+          minimum: 1
+          maximum: 5
+        syllabusWeight:
+          type: number
+          exclusiveMinimum: 0
+          maximum: 9.999
+        children:
+          type: array
+          items:
+            $ref: "#/components/schemas/ConfirmTopicDepth2"
+      required:
+        - id
+        - title
+        - children
+      additionalProperties: false
+    ConfirmTopicDepth2:
+      type: object
+      properties:
+        id:
+          type: string
+          pattern: ^(tmp|new)-\d{1,6}$
+          description: The draft's temporary ID ("tmp-N"), or "new-N" for a unit or topic added during review
+        title:
+          type: string
+          minLength: 1
+          maxLength: 200
+        description:
+          type:
+            - string
+            - "null"
+          maxLength: 2000
+        learningObjectives:
+          type: array
+          items:
+            type: string
+            minLength: 1
+            maxLength: 300
+          maxItems: 20
+        estimatedMinutes:
+          type:
+            - integer
+            - "null"
+          minimum: 1
+          maximum: 1000
+        difficulty:
+          type:
+            - integer
+            - "null"
+          minimum: 1
+          maximum: 5
+        syllabusWeight:
+          type: number
+          exclusiveMinimum: 0
+          maximum: 9.999
+        children:
+          type: array
+          items:
+            $ref: "#/components/schemas/ConfirmTopicDepth3"
+      required:
+        - id
+        - title
+        - children
+      additionalProperties: false
+    ConfirmTopicDepth3:
+      type: object
+      properties:
+        id:
+          type: string
+          pattern: ^(tmp|new)-\d{1,6}$
+          description: The draft's temporary ID ("tmp-N"), or "new-N" for a unit or topic added during review
+        title:
+          type: string
+          minLength: 1
+          maxLength: 200
+        description:
+          type:
+            - string
+            - "null"
+          maxLength: 2000
+        learningObjectives:
+          type: array
+          items:
+            type: string
+            minLength: 1
+            maxLength: 300
+          maxItems: 20
+        estimatedMinutes:
+          type:
+            - integer
+            - "null"
+          minimum: 1
+          maximum: 1000
+        difficulty:
+          type:
+            - integer
+            - "null"
+          minimum: 1
+          maximum: 5
+        syllabusWeight:
+          type: number
+          exclusiveMinimum: 0
+          maximum: 9.999
+        children:
+          type: array
+          items: {}
+          maxItems: 0
+      required:
+        - id
+        - title
+        - children
+      additionalProperties: false
     Unit:
       type: object
       properties:
@@ -1258,73 +2015,6 @@ components:
         - subjectId
         - file
       additionalProperties: false
-    Job:
-      type: object
-      properties:
-        id:
-          type: string
-          format: uuid
-        type:
-          $ref: "#/components/schemas/JobType"
-        status:
-          $ref: "#/components/schemas/JobStatus"
-        progress:
-          type:
-            - integer
-            - "null"
-          minimum: 0
-          maximum: 100
-        errorMessage:
-          type:
-            - string
-            - "null"
-          description: Safe to show to the student
-        createdAt:
-          type: string
-          format: date-time
-        finishedAt:
-          type:
-            - string
-            - "null"
-          format: date-time
-        links:
-          type: object
-          properties:
-            resource:
-              type:
-                - string
-                - "null"
-              description: What the job produces, to fetch after SUCCEEDED (e.g. the syllabus draft)
-          required:
-            - resource
-          additionalProperties: false
-      required:
-        - id
-        - type
-        - status
-        - progress
-        - errorMessage
-        - createdAt
-        - finishedAt
-        - links
-      additionalProperties: false
-    JobType:
-      type: string
-      enum:
-        - DOCUMENT_INGEST
-        - SYLLABUS_EXTRACTION
-        - PYQ_EXTRACTION
-        - TEACHER_MATERIAL_ANALYSIS
-        - ANSWER_EVALUATION
-        - MATERIAL_GENERATION
-    JobStatus:
-      type: string
-      enum:
-        - PENDING
-        - RUNNING
-        - SUCCEEDED
-        - FAILED
-        - CANCELLED
   parameters: {}
 paths:
   /health:
@@ -2243,6 +2933,203 @@ paths:
                 $ref: "#/components/schemas/ErrorBody"
         "429":
           description: RATE_LIMITED
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorBody"
+  /api/v1/subjects/{id}/syllabus/extract:
+    post:
+      tags:
+        - Syllabus
+      summary: Read an uploaded syllabus into a draft topic tree (a background job)
+      description: "Poll the job, then fetch links.resource (the draft). If a job for the same document is still waiting or running, that job is returned. 422 BUSINESS_RULE details.rule: NOT_A_SYLLABUS, DOCUMENT_IN_OTHER_SUBJECT."
+      security: *a2
+      parameters:
+        - schema:
+            type: string
+            format: uuid
+          required: true
+          name: id
+          in: path
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/ExtractSyllabusRequest"
+      responses:
+        "202":
+          description: The extraction job
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Job"
+        "400":
+          description: VALIDATION_FAILED
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorBody"
+        "401":
+          description: UNAUTHENTICATED | TOKEN_EXPIRED
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorBody"
+        "404":
+          description: NOT_FOUND
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorBody"
+        "422":
+          description: BUSINESS_RULE
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorBody"
+        "429":
+          description: RATE_LIMITED
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorBody"
+  /api/v1/subjects/{id}/syllabus/draft:
+    get:
+      tags:
+        - Syllabus
+      summary: The draft tree of a finished extraction, for review
+      description: Temporary IDs ("tmp-N"); fromTempId must be learned before toTempId. 409 INVALID_STATE while the job is unfinished, failed or cancelled (details.status), or once the draft was saved. 502 JOB_RESULT_INVALID if the stored draft fails validation.
+      security: *a2
+      parameters:
+        - schema:
+            type: string
+            format: uuid
+          required: true
+          name: id
+          in: path
+        - schema:
+            type: string
+            format: uuid
+            description: The SYLLABUS_EXTRACTION job
+          required: true
+          description: The SYLLABUS_EXTRACTION job
+          name: jobId
+          in: query
+      responses:
+        "200":
+          description: Draft
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/SyllabusDraft"
+        "400":
+          description: VALIDATION_FAILED
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorBody"
+        "401":
+          description: UNAUTHENTICATED | TOKEN_EXPIRED
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorBody"
+        "404":
+          description: NOT_FOUND
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorBody"
+        "409":
+          description: INVALID_STATE
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorBody"
+        "429":
+          description: RATE_LIMITED
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorBody"
+        "502":
+          description: JOB_RESULT_INVALID
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorBody"
+  /api/v1/subjects/{id}/syllabus/confirm:
+    post:
+      tags:
+        - Syllabus
+      summary: Save the reviewed tree (REPLACE into an empty subject, or MERGE)
+      description: "The tree is the complete result: omitted topic fields mean empty. Body limit 1 MB. A draft can be saved once (then 409 INVALID_STATE). 422 BUSINESS_RULE details.rule: TOO_MANY_TOPICS, DUPLICATE_TEMP_ID, DUPLICATE_UNIT_NUMBER, DUPLICATE_SIBLING_TITLE, UNKNOWN_TEMP_ID, PREREQUISITE_ANCESTOR, PREREQUISITE_CYCLE, SYLLABUS_NOT_EMPTY."
+      security: *a2
+      parameters:
+        - schema:
+            type: string
+            format: uuid
+          required: true
+          name: id
+          in: path
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/ConfirmSyllabusRequest"
+      responses:
+        "200":
+          description: The saved syllabus
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ConfirmSyllabusResponse"
+        "400":
+          description: VALIDATION_FAILED
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorBody"
+        "401":
+          description: UNAUTHENTICATED | TOKEN_EXPIRED
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorBody"
+        "404":
+          description: NOT_FOUND
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorBody"
+        "409":
+          description: INVALID_STATE
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorBody"
+        "413":
+          description: PAYLOAD_TOO_LARGE
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorBody"
+        "422":
+          description: BUSINESS_RULE
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorBody"
+        "429":
+          description: RATE_LIMITED
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorBody"
+        "502":
+          description: JOB_RESULT_INVALID
           content:
             application/json:
               schema:

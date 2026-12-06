@@ -56,6 +56,13 @@ import {
   updateTopicBody,
   updateUnitBody,
 } from '../modules/syllabus/syllabus.schemas.js';
+import {
+  confirmSyllabusBody,
+  confirmSyllabusResponse,
+  draftQuery,
+  extractSyllabusBody,
+  syllabusDraftResponse,
+} from '../modules/syllabus/import.schemas.js';
 
 const json = (schema: ZodType) => ({ 'application/json': { schema } });
 
@@ -422,6 +429,81 @@ export function buildOpenApiDocument() {
     responses: {
       200: { description: 'Syllabus tree', content: json(syllabusResponse) },
       ...errors(...AUTH_ERRORS, 'VALIDATION_FAILED', 'NOT_FOUND'),
+    },
+  });
+
+  // ── Syllabus import: extract → draft → confirm (phase-2-plan § 6) ─────────
+  registry.registerPath({
+    method: 'post',
+    path: '/api/v1/subjects/{id}/syllabus/extract',
+    tags: ['Syllabus'],
+    summary: 'Read an uploaded syllabus into a draft topic tree (a background job)',
+    description:
+      'Poll the job, then fetch links.resource (the draft). If a job for the same document is ' +
+      'still waiting or running, that job is returned. ' +
+      rules('NOT_A_SYLLABUS', 'DOCUMENT_IN_OTHER_SUBJECT'),
+    security: authenticated,
+    request: { params: idParams, body: { content: json(extractSyllabusBody), required: true } },
+    responses: {
+      202: { description: 'The extraction job', content: json(jobResponse) },
+      ...errors(...AUTH_ERRORS, 'VALIDATION_FAILED', 'NOT_FOUND', 'BUSINESS_RULE'),
+    },
+  });
+
+  registry.registerPath({
+    method: 'get',
+    path: '/api/v1/subjects/{id}/syllabus/draft',
+    tags: ['Syllabus'],
+    summary: 'The draft tree of a finished extraction, for review',
+    description:
+      'Temporary IDs ("tmp-N"); fromTempId must be learned before toTempId. 409 INVALID_STATE ' +
+      'while the job is unfinished, failed or cancelled (details.status), or once the draft ' +
+      'was saved. 502 JOB_RESULT_INVALID if the stored draft fails validation.',
+    security: authenticated,
+    request: { params: idParams, query: draftQuery },
+    responses: {
+      200: { description: 'Draft', content: json(syllabusDraftResponse) },
+      ...errors(
+        ...AUTH_ERRORS,
+        'VALIDATION_FAILED',
+        'NOT_FOUND',
+        'INVALID_STATE',
+        'JOB_RESULT_INVALID',
+      ),
+    },
+  });
+
+  registry.registerPath({
+    method: 'post',
+    path: '/api/v1/subjects/{id}/syllabus/confirm',
+    tags: ['Syllabus'],
+    summary: 'Save the reviewed tree (REPLACE into an empty subject, or MERGE)',
+    description:
+      'The tree is the complete result: omitted topic fields mean empty. Body limit 1 MB. ' +
+      'A draft can be saved once (then 409 INVALID_STATE). ' +
+      rules(
+        'TOO_MANY_TOPICS',
+        'DUPLICATE_TEMP_ID',
+        'DUPLICATE_UNIT_NUMBER',
+        'DUPLICATE_SIBLING_TITLE',
+        'UNKNOWN_TEMP_ID',
+        'PREREQUISITE_ANCESTOR',
+        'PREREQUISITE_CYCLE',
+        'SYLLABUS_NOT_EMPTY',
+      ),
+    security: authenticated,
+    request: { params: idParams, body: { content: json(confirmSyllabusBody), required: true } },
+    responses: {
+      200: { description: 'The saved syllabus', content: json(confirmSyllabusResponse) },
+      ...errors(
+        ...AUTH_ERRORS,
+        'VALIDATION_FAILED',
+        'NOT_FOUND',
+        'INVALID_STATE',
+        'PAYLOAD_TOO_LARGE',
+        'BUSINESS_RULE',
+        'JOB_RESULT_INVALID',
+      ),
     },
   });
 

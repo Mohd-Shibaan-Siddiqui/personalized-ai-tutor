@@ -35,6 +35,7 @@ import { profileRouter } from './modules/profile/profile.routes.js';
 import { createProfileService } from './modules/profile/profile.service.js';
 import { subjectRouter } from './modules/subjects/subjects.routes.js';
 import { syllabusRouter } from './modules/syllabus/syllabus.routes.js';
+import { createSyllabusImportService } from './modules/syllabus/import.service.js';
 import { createSyllabusService } from './modules/syllabus/syllabus.service.js';
 import { createSubjectService } from './modules/subjects/subjects.service.js';
 
@@ -71,6 +72,9 @@ export function createApp(deps: AppDeps, options: AppOptions = {}): Express {
     }),
   );
   // JSON bodies only, small limit. File uploads use their own parser (multer, documents routes).
+  // A reviewed syllabus (up to 500 topics with objectives) is the one larger body; the
+  // general parser then skips it because it is already parsed.
+  app.use('/api/v1/subjects/:id/syllabus/confirm', express.json({ limit: '1mb' }));
   app.use(express.json({ limit: '100kb' }));
 
   // Operational endpoint, outside the versioned API (architecture § 11).
@@ -93,6 +97,13 @@ export function createApp(deps: AppDeps, options: AppOptions = {}): Express {
   const subjects = createSubjectService({ prisma, courses });
   const exams = createExamService({ prisma, subjects });
   const syllabus = createSyllabusService({ prisma, subjects });
+  const syllabusImport = createSyllabusImportService({
+    prisma,
+    subjects,
+    syllabus,
+    logger: deps.logger,
+    ...(options.now && { now: options.now }),
+  });
   const prerequisites = createPrerequisiteService({ prisma, subjects });
   const storage = createLocalStorage(config.storageDir);
   const documents = createDocumentService({ prisma, storage, subjects });
@@ -113,7 +124,7 @@ export function createApp(deps: AppDeps, options: AppOptions = {}): Express {
   protectedApi.use(courseRouter({ courses }));
   protectedApi.use(subjectRouter({ subjects }));
   protectedApi.use(examRouter({ exams }));
-  protectedApi.use(syllabusRouter({ syllabus }));
+  protectedApi.use(syllabusRouter({ syllabus, syllabusImport }));
   protectedApi.use(prerequisiteRouter({ prerequisites }));
   protectedApi.use(documentRouter({ documents, storage, uploadLimiter: limiters.uploads }));
   protectedApi.use(jobRouter({ jobs }));

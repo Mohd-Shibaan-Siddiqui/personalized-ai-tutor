@@ -1521,6 +1521,311 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/subjects/{id}/syllabus/extract": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Read an uploaded syllabus into a draft topic tree (a background job)
+         * @description Poll the job, then fetch links.resource (the draft). If a job for the same document is still waiting or running, that job is returned. 422 BUSINESS_RULE details.rule: NOT_A_SYLLABUS, DOCUMENT_IN_OTHER_SUBJECT.
+         */
+        post: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    id: string;
+                };
+                cookie?: never;
+            };
+            requestBody: {
+                content: {
+                    "application/json": components["schemas"]["ExtractSyllabusRequest"];
+                };
+            };
+            responses: {
+                /** @description The extraction job */
+                202: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["Job"];
+                    };
+                };
+                /** @description VALIDATION_FAILED */
+                400: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["ErrorBody"];
+                    };
+                };
+                /** @description UNAUTHENTICATED | TOKEN_EXPIRED */
+                401: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["ErrorBody"];
+                    };
+                };
+                /** @description NOT_FOUND */
+                404: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["ErrorBody"];
+                    };
+                };
+                /** @description BUSINESS_RULE */
+                422: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["ErrorBody"];
+                    };
+                };
+                /** @description RATE_LIMITED */
+                429: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["ErrorBody"];
+                    };
+                };
+            };
+        };
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/subjects/{id}/syllabus/draft": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * The draft tree of a finished extraction, for review
+         * @description Temporary IDs ("tmp-N"); fromTempId must be learned before toTempId. 409 INVALID_STATE while the job is unfinished, failed or cancelled (details.status), or once the draft was saved. 502 JOB_RESULT_INVALID if the stored draft fails validation.
+         */
+        get: {
+            parameters: {
+                query: {
+                    /** @description The SYLLABUS_EXTRACTION job */
+                    jobId: string;
+                };
+                header?: never;
+                path: {
+                    id: string;
+                };
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description Draft */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["SyllabusDraft"];
+                    };
+                };
+                /** @description VALIDATION_FAILED */
+                400: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["ErrorBody"];
+                    };
+                };
+                /** @description UNAUTHENTICATED | TOKEN_EXPIRED */
+                401: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["ErrorBody"];
+                    };
+                };
+                /** @description NOT_FOUND */
+                404: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["ErrorBody"];
+                    };
+                };
+                /** @description INVALID_STATE */
+                409: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["ErrorBody"];
+                    };
+                };
+                /** @description RATE_LIMITED */
+                429: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["ErrorBody"];
+                    };
+                };
+                /** @description JOB_RESULT_INVALID */
+                502: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["ErrorBody"];
+                    };
+                };
+            };
+        };
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/subjects/{id}/syllabus/confirm": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Save the reviewed tree (REPLACE into an empty subject, or MERGE)
+         * @description The tree is the complete result: omitted topic fields mean empty. Body limit 1 MB. A draft can be saved once (then 409 INVALID_STATE). 422 BUSINESS_RULE details.rule: TOO_MANY_TOPICS, DUPLICATE_TEMP_ID, DUPLICATE_UNIT_NUMBER, DUPLICATE_SIBLING_TITLE, UNKNOWN_TEMP_ID, PREREQUISITE_ANCESTOR, PREREQUISITE_CYCLE, SYLLABUS_NOT_EMPTY.
+         */
+        post: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    id: string;
+                };
+                cookie?: never;
+            };
+            requestBody: {
+                content: {
+                    "application/json": components["schemas"]["ConfirmSyllabusRequest"];
+                };
+            };
+            responses: {
+                /** @description The saved syllabus */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["ConfirmSyllabusResponse"];
+                    };
+                };
+                /** @description VALIDATION_FAILED */
+                400: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["ErrorBody"];
+                    };
+                };
+                /** @description UNAUTHENTICATED | TOKEN_EXPIRED */
+                401: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["ErrorBody"];
+                    };
+                };
+                /** @description NOT_FOUND */
+                404: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["ErrorBody"];
+                    };
+                };
+                /** @description INVALID_STATE */
+                409: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["ErrorBody"];
+                    };
+                };
+                /** @description PAYLOAD_TOO_LARGE */
+                413: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["ErrorBody"];
+                    };
+                };
+                /** @description BUSINESS_RULE */
+                422: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["ErrorBody"];
+                    };
+                };
+                /** @description RATE_LIMITED */
+                429: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["ErrorBody"];
+                    };
+                };
+                /** @description JOB_RESULT_INVALID */
+                502: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["ErrorBody"];
+                    };
+                };
+            };
+        };
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/subjects/{id}/units": {
         parameters: {
             query?: never;
@@ -2908,7 +3213,7 @@ export interface components {
             };
         };
         /** @enum {string} */
-        ErrorCode: "VALIDATION_FAILED" | "UNAUTHENTICATED" | "TOKEN_EXPIRED" | "INVALID_CREDENTIALS" | "FORBIDDEN" | "NOT_FOUND" | "CONFLICT" | "EMAIL_TAKEN" | "DUPLICATE_DOCUMENT" | "INVALID_STATE" | "PAYLOAD_TOO_LARGE" | "UNSUPPORTED_MEDIA_TYPE" | "BUSINESS_RULE" | "RATE_LIMITED" | "INTERNAL" | "AI_UNAVAILABLE" | "AI_BUSY" | "AI_TIMEOUT";
+        ErrorCode: "VALIDATION_FAILED" | "UNAUTHENTICATED" | "TOKEN_EXPIRED" | "INVALID_CREDENTIALS" | "FORBIDDEN" | "NOT_FOUND" | "CONFLICT" | "EMAIL_TAKEN" | "DUPLICATE_DOCUMENT" | "INVALID_STATE" | "PAYLOAD_TOO_LARGE" | "UNSUPPORTED_MEDIA_TYPE" | "BUSINESS_RULE" | "RATE_LIMITED" | "INTERNAL" | "JOB_RESULT_INVALID" | "AI_UNAVAILABLE" | "AI_BUSY" | "AI_TIMEOUT";
         RegisterRequest: {
             /**
              * Format: email
@@ -3139,6 +3444,214 @@ export interface components {
         };
         /** @enum {string} */
         TopicSource: "EXTRACTED" | "EXTRACTED_EDITED" | "MANUAL";
+        Job: {
+            /** Format: uuid */
+            id: string;
+            type: components["schemas"]["JobType"];
+            status: components["schemas"]["JobStatus"];
+            progress: number | null;
+            /** @description Safe to show to the student */
+            errorMessage: string | null;
+            /** Format: date-time */
+            createdAt: string;
+            /** Format: date-time */
+            finishedAt: string | null;
+            links: {
+                /** @description What the job produces, to fetch after SUCCEEDED (e.g. the syllabus draft) */
+                resource: string | null;
+            };
+        };
+        /** @enum {string} */
+        JobType: "DOCUMENT_INGEST" | "SYLLABUS_EXTRACTION" | "PYQ_EXTRACTION" | "TEACHER_MATERIAL_ANALYSIS" | "ANSWER_EVALUATION" | "MATERIAL_GENERATION";
+        /** @enum {string} */
+        JobStatus: "PENDING" | "RUNNING" | "SUCCEEDED" | "FAILED" | "CANCELLED";
+        ExtractSyllabusRequest: {
+            /**
+             * Format: uuid
+             * @description An uploaded SYLLABUS document of this subject
+             */
+            documentId: string;
+        };
+        SyllabusDraft: {
+            units: {
+                /** @description Temporary ID, unique across the units and topics of one draft */
+                id: string;
+                unitNumber: number;
+                title: string;
+                topics: components["schemas"]["DraftTopic"][];
+            }[];
+            topicsWithoutUnit: components["schemas"]["DraftTopic"][];
+            suggestedPrerequisites: {
+                /** @description Learned first (the prerequisite) */
+                fromTempId: string;
+                /** @description The topic that needs it */
+                toTempId: string;
+                /** @enum {string} */
+                strength: "REQUIRED" | "HELPFUL";
+            }[];
+            warnings: components["schemas"]["DraftWarning"][];
+            extraction: {
+                /** @enum {string} */
+                method: "RULES" | "LLM";
+                model: string | null;
+                promptVersion: string | null;
+                pageCount: number;
+            };
+            /** Format: uuid */
+            jobId: string;
+            /** Format: uuid */
+            subjectId: string;
+            /** Format: uuid */
+            documentId: string | null;
+        };
+        DraftTopic: {
+            /** @description Temporary ID, unique across the units and topics of one draft */
+            id: string;
+            title: string;
+            position: number;
+            learningObjectives: string[];
+            estimatedMinutes: number | null;
+            difficulty: number | null;
+            syllabusWeight: number;
+            /** @enum {string} */
+            source: "EXTRACTED";
+            children: components["schemas"]["DraftTopicDepth1"][];
+        };
+        DraftTopicDepth1: {
+            /** @description Temporary ID, unique across the units and topics of one draft */
+            id: string;
+            title: string;
+            position: number;
+            learningObjectives: string[];
+            estimatedMinutes: number | null;
+            difficulty: number | null;
+            syllabusWeight: number;
+            /** @enum {string} */
+            source: "EXTRACTED";
+            children: components["schemas"]["DraftTopicDepth2"][];
+        };
+        DraftTopicDepth2: {
+            /** @description Temporary ID, unique across the units and topics of one draft */
+            id: string;
+            title: string;
+            position: number;
+            learningObjectives: string[];
+            estimatedMinutes: number | null;
+            difficulty: number | null;
+            syllabusWeight: number;
+            /** @enum {string} */
+            source: "EXTRACTED";
+            children: components["schemas"]["DraftTopicDepth3"][];
+        };
+        DraftTopicDepth3: {
+            /** @description Temporary ID, unique across the units and topics of one draft */
+            id: string;
+            title: string;
+            position: number;
+            learningObjectives: string[];
+            estimatedMinutes: number | null;
+            difficulty: number | null;
+            syllabusWeight: number;
+            /** @enum {string} */
+            source: "EXTRACTED";
+            children: unknown[];
+        };
+        DraftWarning: {
+            code: components["schemas"]["DraftWarningCode"];
+            /** @description Safe to show to the student */
+            message: string;
+            /** @description Temporary ID, unique across the units and topics of one draft */
+            tempId: string | null;
+        };
+        /** @enum {string} */
+        DraftWarningCode: "NO_UNITS_FOUND" | "EMPTY_UNIT" | "DUPLICATE_MERGED" | "DEPTH_FLATTENED" | "LONG_TITLE" | "SINGLE_WORD_TOPIC" | "NOT_IN_SOURCE" | "UNIT_TEXT_TRUNCATED" | "UNIT_EXTRACTED_BY_RULES" | "UNIT_RENUMBERED" | "TOO_MANY_TOPICS" | "PREREQUISITES_DROPPED" | "PREREQUISITES_UNAVAILABLE";
+        ConfirmSyllabusResponse: {
+            syllabus: components["schemas"]["Syllabus"];
+            /** @description MERGE: existing topics the new syllabus doesn't contain. Kept; the student decides. */
+            notInNewSyllabus: {
+                /** Format: uuid */
+                id: string;
+                title: string;
+            }[];
+            summary: {
+                unitsAdded: number;
+                topicsAdded: number;
+                topicsMatched: number;
+                prerequisitesAdded: number;
+            };
+        };
+        ConfirmSyllabusRequest: {
+            /** Format: uuid */
+            jobId: string;
+            /**
+             * @description REPLACE: only for a subject without units and topics. MERGE: units match by number, topics by normalized title under the same parent; existing topics are never deleted.
+             * @enum {string}
+             */
+            mode: "REPLACE" | "MERGE";
+            tree: {
+                units: {
+                    /** @description The draft's temporary ID ("tmp-N"), or "new-N" for a unit or topic added during review */
+                    id: string;
+                    unitNumber: number;
+                    title: string;
+                    topics: components["schemas"]["ConfirmTopic"][];
+                }[];
+                topicsWithoutUnit: components["schemas"]["ConfirmTopic"][];
+                /** @description The suggestions the student kept; stored as AI_SUGGESTED */
+                suggestedPrerequisites: {
+                    /** @description Learned first (the prerequisite) */
+                    fromTempId: string;
+                    /** @description The topic that needs it */
+                    toTempId: string;
+                    /** @enum {string} */
+                    strength: "REQUIRED" | "HELPFUL";
+                }[];
+            };
+        };
+        ConfirmTopic: {
+            /** @description The draft's temporary ID ("tmp-N"), or "new-N" for a unit or topic added during review */
+            id: string;
+            title: string;
+            description?: string | null;
+            learningObjectives?: string[];
+            estimatedMinutes?: number | null;
+            difficulty?: number | null;
+            syllabusWeight?: number;
+            children: components["schemas"]["ConfirmTopicDepth1"][];
+        };
+        ConfirmTopicDepth1: {
+            /** @description The draft's temporary ID ("tmp-N"), or "new-N" for a unit or topic added during review */
+            id: string;
+            title: string;
+            description?: string | null;
+            learningObjectives?: string[];
+            estimatedMinutes?: number | null;
+            difficulty?: number | null;
+            syllabusWeight?: number;
+            children: components["schemas"]["ConfirmTopicDepth2"][];
+        };
+        ConfirmTopicDepth2: {
+            /** @description The draft's temporary ID ("tmp-N"), or "new-N" for a unit or topic added during review */
+            id: string;
+            title: string;
+            description?: string | null;
+            learningObjectives?: string[];
+            estimatedMinutes?: number | null;
+            difficulty?: number | null;
+            syllabusWeight?: number;
+            children: components["schemas"]["ConfirmTopicDepth3"][];
+        };
+        ConfirmTopicDepth3: {
+            /** @description The draft's temporary ID ("tmp-N"), or "new-N" for a unit or topic added during review */
+            id: string;
+            title: string;
+            description?: string | null;
+            learningObjectives?: string[];
+            estimatedMinutes?: number | null;
+            difficulty?: number | null;
+            syllabusWeight?: number;
+            children: unknown[];
+        };
         Unit: {
             /** Format: uuid */
             id: string;
@@ -3348,27 +3861,6 @@ export interface components {
              */
             file: string;
         };
-        Job: {
-            /** Format: uuid */
-            id: string;
-            type: components["schemas"]["JobType"];
-            status: components["schemas"]["JobStatus"];
-            progress: number | null;
-            /** @description Safe to show to the student */
-            errorMessage: string | null;
-            /** Format: date-time */
-            createdAt: string;
-            /** Format: date-time */
-            finishedAt: string | null;
-            links: {
-                /** @description What the job produces, to fetch after SUCCEEDED (e.g. the syllabus draft) */
-                resource: string | null;
-            };
-        };
-        /** @enum {string} */
-        JobType: "DOCUMENT_INGEST" | "SYLLABUS_EXTRACTION" | "PYQ_EXTRACTION" | "TEACHER_MATERIAL_ANALYSIS" | "ANSWER_EVALUATION" | "MATERIAL_GENERATION";
-        /** @enum {string} */
-        JobStatus: "PENDING" | "RUNNING" | "SUCCEEDED" | "FAILED" | "CANCELLED";
     };
     responses: never;
     parameters: never;

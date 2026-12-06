@@ -66,6 +66,15 @@ export type DocumentUploadResponse = Schemas['DocumentUploadResponse'];
 export type JobType = Schemas['JobType'];
 export type JobStatus = Schemas['JobStatus'];
 export type Job = Schemas['Job'];
+// Syllabus import (Phase 2 step 7)
+export type ExtractSyllabusRequest = Schemas['ExtractSyllabusRequest'];
+export type SyllabusDraft = Schemas['SyllabusDraft'];
+export type DraftTopic = Schemas['DraftTopic'];
+export type DraftWarning = Schemas['DraftWarning'];
+export type DraftWarningCode = Schemas['DraftWarningCode'];
+export type ConfirmSyllabusRequest = Schemas['ConfirmSyllabusRequest'];
+export type ConfirmTopic = Schemas['ConfirmTopic'];
+export type ConfirmSyllabusResponse = Schemas['ConfirmSyllabusResponse'];
 
 // ── Internal AI service (Python, services/ai): used by apps/api only ─────────────────
 export type {

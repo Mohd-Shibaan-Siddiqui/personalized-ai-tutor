@@ -4,6 +4,8 @@
 // never show stale data and no screen keeps its own copy.
 import type {
   AddPrerequisiteRequest,
+  ConfirmSyllabusRequest,
+  Job,
   CreateCourseRequest,
   CreateExamRequest,
   CreateSubjectRequest,
@@ -17,6 +19,7 @@ import type {
   UpdateUnitRequest,
 } from '@ai-tutor/contracts';
 import { useMutation, useQuery, useQueryClient, type QueryKey } from '@tanstack/react-query';
+import { ApiError } from '../../lib/errors';
 import { queryKeys } from '../../app/queryClient';
 import { api, unwrap } from '../../lib/apiClient';
 
@@ -236,4 +239,90 @@ export function usePrerequisiteActions(subjectId: string) {
       changed,
     ),
   };
+}
+
+// ── Syllabus import: upload → extract (job) → draft → confirm ───────────────
+
+/**
+ * Uploads a syllabus file and starts reading it; resolves to the extraction job.
+ * The same file uploaded before (409 DUPLICATE_DOCUMENT) is simply read again.
+ */
+export function useStartSyllabusImport(subjectId: string) {
+  return useMutation({
+    mutationFn: async (file: File) => {
+      const form = new FormData();
+      form.set('file', file);
+      form.set('docType', 'SYLLABUS');
+      form.set('subjectId', subjectId);
+      let documentId: string;
+      try {
+        const upload = await unwrap(
+          // openapi-fetch sends FormData as multipart/form-data (the browser sets the boundary).
+          api.POST('/api/v1/documents', { body: form as never }),
+        );
+        documentId = upload.document.id;
+      } catch (error) {
+        const existing =
+          error instanceof ApiError &&
+          error.code === 'DUPLICATE_DOCUMENT' &&
+          !Array.isArray(error.details)
+            ? (error.details as { existingDocumentId?: unknown } | undefined)?.existingDocumentId
+            : undefined;
+        if (typeof existing !== 'string') throw error;
+        documentId = existing;
+      }
+      return unwrap(
+        api.POST('/api/v1/subjects/{id}/syllabus/extract', {
+          ...path(subjectId),
+          body: { documentId },
+        }),
+      );
+    },
+  });
+}
+
+const FINISHED: Job['status'][] = ['SUCCEEDED', 'FAILED', 'CANCELLED'];
+
+/** A job, polled every 2 s for the first 20 s, then every 5 s, until it has finished. */
+export function useJob(jobId: string) {
+  return useQuery({
+    queryKey: queryKeys.job(jobId),
+    queryFn: () => unwrap(api.GET('/api/v1/jobs/{id}', path(jobId))),
+    refetchInterval: (query) => {
+      const job = query.state.data;
+      if (job && FINISHED.includes(job.status)) return false;
+      return query.state.dataUpdateCount < 10 ? 2000 : 5000;
+    },
+  });
+}
+
+export function useCancelJob(jobId: string) {
+  return useRefreshingMutation(
+    () => unwrap(api.POST('/api/v1/jobs/{id}/cancel', path(jobId))),
+    () => [queryKeys.job(jobId)],
+  );
+}
+
+/** The draft of a finished extraction (fetched once; the review edits a local copy). */
+export function useSyllabusDraft(subjectId: string, jobId: string, enabled: boolean) {
+  return useQuery({
+    queryKey: queryKeys.draft(subjectId, jobId),
+    queryFn: () =>
+      unwrap(
+        api.GET('/api/v1/subjects/{id}/syllabus/draft', {
+          params: { path: { id: subjectId }, query: { jobId } },
+        }),
+      ),
+    enabled,
+    staleTime: Infinity,
+  });
+}
+
+/** Saves the reviewed tree; then everything about the subject is reloaded. */
+export function useConfirmSyllabus(subjectId: string) {
+  return useRefreshingMutation(
+    (body: ConfirmSyllabusRequest) =>
+      unwrap(api.POST('/api/v1/subjects/{id}/syllabus/confirm', { ...path(subjectId), body })),
+    () => [queryKeys.subject(subjectId)],
+  );
 }

@@ -9,6 +9,7 @@ import { usePrerequisiteGraph, useSubject, useSyllabus } from '../academics/api'
 import { ExamsPanel } from '../academics/ExamsPanel';
 import { SubjectDot } from '../academics/SubjectManager';
 import { PrerequisiteGraphView } from './PrerequisiteGraphView';
+import { SyllabusUpload } from './SyllabusUpload';
 import { indexTree } from './treeIndex';
 import { TopicTree } from './TopicTree';
 
@@ -74,7 +75,14 @@ export function SubjectPage() {
         ) : syllabus.isError ? (
           <Alert>{errorMessage(syllabus.error)}</Alert>
         ) : tab === 'topics' ? (
-          <TopicTree subjectId={subjectId} syllabus={syllabus.data} highlightedId={highlightedId} />
+          <>
+            <SyllabusUpload subjectId={subjectId} />
+            <TopicTree
+              subjectId={subjectId}
+              syllabus={syllabus.data}
+              highlightedId={highlightedId}
+            />
+          </>
         ) : (
           <GraphTab
             subjectId={subjectId}

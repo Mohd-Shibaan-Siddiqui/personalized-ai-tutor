@@ -1,6 +1,8 @@
 // The syllabus tree editor (phase-2-plan § 8): units, each with its topics and subtopics.
-// Every change is saved immediately through the API; the tree is then reloaded from the
-// server (query invalidation), so what you see is always what is stored.
+// On a saved syllabus (TopicTree) every change is saved immediately through the API and
+// the tree is then reloaded from the server (query invalidation), so what you see is
+// always what is stored. The syllabus review uses the same editor (TreeEditor) on a
+// draft, with actions that change a local copy (draftTree.ts).
 import type { Syllabus, SyllabusUnit } from '@ai-tutor/contracts';
 import { useCallback, useMemo, useState } from 'react';
 import { Alert } from '../../components/ui/Alert';
@@ -10,13 +12,24 @@ import { errorMessage } from '../../lib/errors';
 import { useSyllabusActions } from '../academics/api';
 import { InlineTextForm } from './InlineTextForm';
 import { TopicList } from './TopicItem';
-import { TreeContext, useTree, type TreeContextValue } from './treeContext';
+import { TreeContext, useTree, type TreeActions, type TreeContextValue } from './treeContext';
 import { indexTree } from './treeIndex';
 
 type Props = { subjectId: string; syllabus: Syllabus; highlightedId: string | null };
 
-export function TopicTree({ subjectId, syllabus, highlightedId }: Props) {
-  const actions = useSyllabusActions(subjectId);
+/** The editor on the saved syllabus: each action is an API call. */
+export function TopicTree(props: Props) {
+  const actions = useSyllabusActions(props.subjectId);
+  return <TreeEditor {...props} actions={actions} draft={false} />;
+}
+
+export function TreeEditor({
+  subjectId,
+  syllabus,
+  highlightedId,
+  actions,
+  draft,
+}: Props & { actions: TreeActions; draft: boolean }) {
   const [error, setError] = useState<string | null>(null);
 
   const run = useCallback(async (action: () => Promise<unknown>) => {
@@ -37,10 +50,11 @@ export function TopicTree({ subjectId, syllabus, highlightedId }: Props) {
       units: syllabus.units,
       index: indexTree(syllabus),
       actions,
+      draft,
       run,
       highlightedId,
     }),
-    [subjectId, syllabus, actions, run, highlightedId],
+    [subjectId, syllabus, actions, draft, run, highlightedId],
   );
 
   const empty = syllabus.units.length === 0 && syllabus.topicsWithoutUnit.length === 0;
@@ -55,8 +69,9 @@ export function TopicTree({ subjectId, syllabus, highlightedId }: Props) {
         )}
         {empty && (
           <p className="text-sm text-slate-600">
-            No topics yet. Add the units of your syllabus, then the topics in each. (Uploading the
-            syllabus to fill this in automatically arrives in a coming update.)
+            {draft
+              ? 'No topics were found. Add the units and topics yourself below.'
+              : 'No topics yet. Upload your syllabus above to fill this in, or add the units of your syllabus, then the topics in each.'}
           </p>
         )}
         {syllabus.units.map((unit) => (
