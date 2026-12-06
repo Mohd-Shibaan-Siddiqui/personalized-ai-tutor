@@ -1,7 +1,15 @@
 // The mock API's data. In the browser it is kept in localStorage, so registered users
 // and the "logged in" state survive a reload in mock mode (like the real refresh
 // cookie). Mock only: passwords are stored in plain text here. Never do this for real.
-import type { Course, Exam, Profile, Subject } from '@ai-tutor/contracts';
+import type {
+  Course,
+  Exam,
+  Prerequisite,
+  Profile,
+  Subject,
+  Topic,
+  Unit,
+} from '@ai-tutor/contracts';
 
 export type MockUser = {
   id: string;
@@ -13,8 +21,9 @@ export type MockUser = {
 
 /** Rows of the academic structure carry their owner, like the real tables. */
 export type Owned<T> = T & { userId: string };
-/** Units get their own endpoints in Phase 2 step 3; exams already refer to them. */
-export type MockUnit = { id: string; userId: string; subjectId: string; unitNumber: number };
+export type MockUnit = Owned<Unit>;
+/** normalizedTitle is kept like the real column, for the duplicate-sibling rule. */
+export type MockTopic = Owned<Topic> & { normalizedTitle: string };
 
 type MockState = {
   users: MockUser[];
@@ -24,6 +33,8 @@ type MockState = {
   subjects: Owned<Subject>[];
   units: MockUnit[];
   exams: Owned<Exam>[];
+  topics: MockTopic[];
+  prerequisites: Owned<Prerequisite>[];
 };
 
 const STORAGE_KEY = 'ai-tutor-mock-api';
@@ -106,6 +117,8 @@ function initialState(): MockState {
     ],
     units: [],
     exams: [],
+    topics: [],
+    prerequisites: [],
   };
 }
 

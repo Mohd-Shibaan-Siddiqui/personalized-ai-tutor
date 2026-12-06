@@ -26,6 +26,12 @@ import {
   updateExamBody,
 } from '../modules/exams/exams.schemas.js';
 import { healthResponse } from '../modules/health/health.routes.js';
+import {
+  addPrerequisiteBody,
+  prerequisiteGraphResponse,
+  prerequisiteResponse,
+  updatePrerequisiteBody,
+} from '../modules/prerequisites/prerequisites.schemas.js';
 import { profileResponse, updateProfileBody } from '../modules/profile/profile.schemas.js';
 import {
   createSubjectBody,
@@ -33,6 +39,17 @@ import {
   subjectResponse,
   updateSubjectBody,
 } from '../modules/subjects/subjects.schemas.js';
+import {
+  createTopicBody,
+  createUnitBody,
+  reorderTopicsBody,
+  syllabusResponse,
+  topicListResponse,
+  topicResponse,
+  unitResponse,
+  updateTopicBody,
+  updateUnitBody,
+} from '../modules/syllabus/syllabus.schemas.js';
 
 const json = (schema: ZodType) => ({ 'application/json': { schema } });
 
@@ -59,6 +76,10 @@ const AUTH_ERRORS: ErrorCode[] = ['UNAUTHENTICATED', 'TOKEN_EXPIRED', 'RATE_LIMI
 /** Path parameters: `{id}` or `{courseId}`. A malformed UUID → 400 VALIDATION_FAILED. */
 const idParams = z.strictObject({ id: z.uuid() });
 const courseIdParams = z.strictObject({ courseId: z.uuid() });
+const edgeParams = z.strictObject({ id: z.uuid(), prerequisiteTopicId: z.uuid() });
+
+/** 422 BUSINESS_RULE sub-codes (details.rule), listed in the operation description. */
+const rules = (...names: string[]) => `422 BUSINESS_RULE details.rule: ${names.join(', ')}.`;
 
 export function buildOpenApiDocument() {
   const registry = new OpenAPIRegistry();
@@ -378,6 +399,186 @@ export function buildOpenApiDocument() {
     summary: 'Delete an exam',
     security: authenticated,
     request: { params: idParams },
+    responses: {
+      204: { description: 'Deleted' },
+      ...errors(...AUTH_ERRORS, 'VALIDATION_FAILED', 'NOT_FOUND'),
+    },
+  });
+
+  // ── Syllabus: tree, units, topics (api-documentation § 7.3) ────────────────
+  registry.registerPath({
+    method: 'get',
+    path: '/api/v1/subjects/{id}/syllabus',
+    tags: ['Syllabus'],
+    summary: 'The full topic tree: units → topics → subtopics, plus topics without a unit',
+    security: authenticated,
+    request: { params: idParams },
+    responses: {
+      200: { description: 'Syllabus tree', content: json(syllabusResponse) },
+      ...errors(...AUTH_ERRORS, 'VALIDATION_FAILED', 'NOT_FOUND'),
+    },
+  });
+
+  registry.registerPath({
+    method: 'post',
+    path: '/api/v1/subjects/{id}/units',
+    tags: ['Syllabus'],
+    summary: 'Add a unit (unitNumber defaults to the next free number)',
+    security: authenticated,
+    request: { params: idParams, body: { content: json(createUnitBody), required: true } },
+    responses: {
+      201: { description: 'Created unit', content: json(unitResponse) },
+      ...errors(...AUTH_ERRORS, 'VALIDATION_FAILED', 'NOT_FOUND', 'CONFLICT'),
+    },
+  });
+
+  registry.registerPath({
+    method: 'patch',
+    path: '/api/v1/units/{id}',
+    tags: ['Syllabus'],
+    summary: 'Change some fields of a unit',
+    security: authenticated,
+    request: { params: idParams, body: { content: json(updateUnitBody), required: true } },
+    responses: {
+      200: { description: 'Updated unit', content: json(unitResponse) },
+      ...errors(...AUTH_ERRORS, 'VALIDATION_FAILED', 'NOT_FOUND', 'CONFLICT'),
+    },
+  });
+
+  registry.registerPath({
+    method: 'delete',
+    path: '/api/v1/units/{id}',
+    tags: ['Syllabus'],
+    summary: 'Delete a unit; its topics are kept and move to "without unit"',
+    security: authenticated,
+    request: { params: idParams },
+    responses: {
+      204: { description: 'Deleted' },
+      ...errors(...AUTH_ERRORS, 'VALIDATION_FAILED', 'NOT_FOUND'),
+    },
+  });
+
+  registry.registerPath({
+    method: 'post',
+    path: '/api/v1/subjects/{id}/topics',
+    tags: ['Syllabus'],
+    summary: 'Add a topic or subtopic (appended at the end of its siblings)',
+    description: rules(
+      'PARENT_IN_OTHER_SUBJECT',
+      'UNIT_NOT_IN_SUBJECT',
+      'TOPIC_DEPTH_EXCEEDED',
+      'DUPLICATE_SIBLING_TITLE',
+    ),
+    security: authenticated,
+    request: { params: idParams, body: { content: json(createTopicBody), required: true } },
+    responses: {
+      201: { description: 'Created topic', content: json(topicResponse) },
+      ...errors(...AUTH_ERRORS, 'VALIDATION_FAILED', 'NOT_FOUND', 'BUSINESS_RULE'),
+    },
+  });
+
+  registry.registerPath({
+    method: 'post',
+    path: '/api/v1/topics/reorder',
+    tags: ['Syllabus'],
+    summary: 'Reorder one complete sibling group',
+    description: rules('NOT_ONE_SIBLING_GROUP'),
+    security: authenticated,
+    request: { body: { content: json(reorderTopicsBody), required: true } },
+    responses: {
+      200: { description: 'The group in its new order', content: json(topicListResponse) },
+      ...errors(...AUTH_ERRORS, 'VALIDATION_FAILED', 'NOT_FOUND', 'BUSINESS_RULE'),
+    },
+  });
+
+  registry.registerPath({
+    method: 'patch',
+    path: '/api/v1/topics/{id}',
+    tags: ['Syllabus'],
+    summary: 'Edit a topic, or move it with its subtopics (parentTopicId / unitId)',
+    description: rules(
+      'PARENT_IN_OTHER_SUBJECT',
+      'PARENT_IS_DESCENDANT',
+      'UNIT_NOT_IN_SUBJECT',
+      'TOPIC_DEPTH_EXCEEDED',
+      'DUPLICATE_SIBLING_TITLE',
+    ),
+    security: authenticated,
+    request: { params: idParams, body: { content: json(updateTopicBody), required: true } },
+    responses: {
+      200: { description: 'Updated topic', content: json(topicResponse) },
+      ...errors(...AUTH_ERRORS, 'VALIDATION_FAILED', 'NOT_FOUND', 'BUSINESS_RULE'),
+    },
+  });
+
+  registry.registerPath({
+    method: 'delete',
+    path: '/api/v1/topics/{id}',
+    tags: ['Syllabus'],
+    summary: 'Delete a topic with its subtopics and their prerequisite links',
+    security: authenticated,
+    request: { params: idParams },
+    responses: {
+      204: { description: 'Deleted' },
+      ...errors(...AUTH_ERRORS, 'VALIDATION_FAILED', 'NOT_FOUND'),
+    },
+  });
+
+  // ── Prerequisites ──────────────────────────────────────────────────────────
+  registry.registerPath({
+    method: 'get',
+    path: '/api/v1/subjects/{id}/prerequisite-graph',
+    tags: ['Prerequisites'],
+    summary: "Nodes and edges for the subject's prerequisite graph (React Flow)",
+    security: authenticated,
+    request: { params: idParams },
+    responses: {
+      200: { description: 'Graph', content: json(prerequisiteGraphResponse) },
+      ...errors(...AUTH_ERRORS, 'VALIDATION_FAILED', 'NOT_FOUND'),
+    },
+  });
+
+  registry.registerPath({
+    method: 'post',
+    path: '/api/v1/topics/{id}/prerequisites',
+    tags: ['Prerequisites'],
+    summary: 'Add "topic {id} needs prerequisiteTopicId"',
+    description:
+      rules(
+        'PREREQUISITE_CYCLE (details.path: the loop as [{ id, title }])',
+        'PREREQUISITE_ANCESTOR',
+      ) + ' 409 CONFLICT if the link already exists.',
+    security: authenticated,
+    request: { params: idParams, body: { content: json(addPrerequisiteBody), required: true } },
+    responses: {
+      201: { description: 'Created link', content: json(prerequisiteResponse) },
+      ...errors(...AUTH_ERRORS, 'VALIDATION_FAILED', 'NOT_FOUND', 'CONFLICT', 'BUSINESS_RULE'),
+    },
+  });
+
+  registry.registerPath({
+    method: 'patch',
+    path: '/api/v1/topics/{id}/prerequisites/{prerequisiteTopicId}',
+    tags: ['Prerequisites'],
+    summary: 'Change the strength, or confirm an AI suggestion',
+    security: authenticated,
+    request: {
+      params: edgeParams,
+      body: { content: json(updatePrerequisiteBody), required: true },
+    },
+    responses: {
+      200: { description: 'Updated link', content: json(prerequisiteResponse) },
+      ...errors(...AUTH_ERRORS, 'VALIDATION_FAILED', 'NOT_FOUND'),
+    },
+  });
+
+  registry.registerPath({
+    method: 'delete',
+    path: '/api/v1/topics/{id}/prerequisites/{prerequisiteTopicId}',
+    tags: ['Prerequisites'],
+    summary: 'Remove a prerequisite link',
+    security: authenticated,
+    request: { params: edgeParams },
     responses: {
       204: { description: 'Deleted' },
       ...errors(...AUTH_ERRORS, 'VALIDATION_FAILED', 'NOT_FOUND'),

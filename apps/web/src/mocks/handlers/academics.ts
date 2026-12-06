@@ -14,7 +14,7 @@ import type {
   UpdateSubjectRequest,
 } from '@ai-tutor/contracts';
 import { http, HttpResponse } from 'msw';
-import { db, type MockUser, type Owned } from '../db';
+import { db, type MockTopic, type MockUser, type Owned } from '../db';
 import { errorResponse, requireUser } from '../http';
 
 /** apps/api/src/modules/subjects/subjects.service.ts SUBJECT_PALETTE */
@@ -28,6 +28,15 @@ const PALETTE = [
   '#DB2777',
   '#2563EB',
 ];
+
+/** Deleting a subject deletes its topics and every prerequisite link touching them. */
+function dropTopics(s: typeof db.state, gone: (t: MockTopic) => boolean): void {
+  const ids = new Set(s.topics.filter(gone).map((t) => t.id));
+  s.topics = s.topics.filter((t) => !ids.has(t.id));
+  s.prerequisites = s.prerequisites.filter(
+    (e) => !ids.has(e.topicId) && !ids.has(e.prerequisiteTopicId),
+  );
+}
 
 const notFound = (what: string) => errorResponse(404, 'NOT_FOUND', `${what} not found.`);
 
@@ -148,6 +157,7 @@ export const academicsHandlers = [
       );
       s.exams = s.exams.filter((e) => !subjectIds.has(e.subjectId));
       s.units = s.units.filter((u) => !subjectIds.has(u.subjectId));
+      dropTopics(s, (t) => subjectIds.has(t.subjectId));
       s.subjects = s.subjects.filter((x) => x.courseId !== params.id);
       s.courses = s.courses.filter((c) => c.id !== params.id);
     });
@@ -218,6 +228,7 @@ export const academicsHandlers = [
     db.update((s) => {
       s.exams = s.exams.filter((e) => e.subjectId !== params.id);
       s.units = s.units.filter((u) => u.subjectId !== params.id);
+      dropTopics(s, (t) => t.subjectId === params.id);
       s.subjects = s.subjects.filter((x) => x.id !== params.id);
     });
     return new HttpResponse(null, { status: 204 });

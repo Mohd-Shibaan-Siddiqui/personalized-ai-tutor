@@ -90,3 +90,27 @@ export const VALID_COURSE = {
   semesterNumber: 5,
   academicYear: '2026-27',
 };
+
+/** A student with a course and one subject, plus shortcuts to build its syllabus. */
+export async function studentWithSubject(app: Express, name = 'Asha', subjectName = 'DBMS') {
+  const s = await student(app, name);
+  const course = (await s.api.post('/api/v1/courses', VALID_COURSE)).body as { id: string };
+  const subject = (await s.api.post(`/api/v1/courses/${course.id}/subjects`, { name: subjectName }))
+    .body as { id: string; name: string };
+  const addSubject = async (other: string) =>
+    (await s.api.post(`/api/v1/courses/${course.id}/subjects`, { name: other })).body as {
+      id: string;
+    };
+  const unit = async (title: string, body: object = {}, subjectId = subject.id) =>
+    (await s.api.post(`/api/v1/subjects/${subjectId}/units`, { title, ...body })).body as {
+      id: string;
+      unitNumber: number;
+    };
+  const topic = async (title: string, body: object = {}, subjectId = subject.id) => {
+    const res = await s.api.post(`/api/v1/subjects/${subjectId}/topics`, { title, ...body });
+    if (res.status !== 201)
+      throw new Error(`topic failed: ${res.status} ${JSON.stringify(res.body)}`);
+    return res.body as { id: string; title: string; depth: number; unitId: string | null };
+  };
+  return { ...s, course, subject, addSubject, unit, topic };
+}

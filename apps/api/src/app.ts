@@ -24,9 +24,13 @@ import { createCourseService } from './modules/courses/courses.service.js';
 import { examRouter } from './modules/exams/exams.routes.js';
 import { createExamService } from './modules/exams/exams.service.js';
 import { healthRouter } from './modules/health/health.routes.js';
+import { prerequisiteRouter } from './modules/prerequisites/prerequisites.routes.js';
+import { createPrerequisiteService } from './modules/prerequisites/prerequisites.service.js';
 import { profileRouter } from './modules/profile/profile.routes.js';
 import { createProfileService } from './modules/profile/profile.service.js';
 import { subjectRouter } from './modules/subjects/subjects.routes.js';
+import { syllabusRouter } from './modules/syllabus/syllabus.routes.js';
+import { createSyllabusService } from './modules/syllabus/syllabus.service.js';
 import { createSubjectService } from './modules/subjects/subjects.service.js';
 
 export type AppDeps = {
@@ -83,6 +87,8 @@ export function createApp(deps: AppDeps, options: AppOptions = {}): Express {
   const courses = createCourseService({ prisma });
   const subjects = createSubjectService({ prisma, courses });
   const exams = createExamService({ prisma, subjects });
+  const syllabus = createSyllabusService({ prisma, subjects });
+  const prerequisites = createPrerequisiteService({ prisma, subjects });
   const limiters = createRateLimiters(options.rateLimits ?? DEFAULT_RATE_LIMITS);
 
   // Public API, in two parts:
@@ -99,6 +105,8 @@ export function createApp(deps: AppDeps, options: AppOptions = {}): Express {
   protectedApi.use(courseRouter({ courses }));
   protectedApi.use(subjectRouter({ subjects }));
   protectedApi.use(examRouter({ exams }));
+  protectedApi.use(syllabusRouter({ syllabus }));
+  protectedApi.use(prerequisiteRouter({ prerequisites }));
 
   options.registerTestRoutes?.({ publicApi, protectedApi });
 

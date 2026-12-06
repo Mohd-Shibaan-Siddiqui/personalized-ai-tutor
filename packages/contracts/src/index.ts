@@ -38,6 +38,25 @@ export type ExamList = Schemas['ExamList'];
 export type ExamType = Schemas['ExamType'];
 export type CreateExamRequest = Schemas['CreateExamRequest'];
 export type UpdateExamRequest = Schemas['UpdateExamRequest'];
+export type Syllabus = Schemas['Syllabus'];
+export type SyllabusUnit = Schemas['SyllabusUnit'];
+export type TopicNode = Schemas['TopicNode'];
+export type Unit = Schemas['Unit'];
+export type CreateUnitRequest = Schemas['CreateUnitRequest'];
+export type UpdateUnitRequest = Schemas['UpdateUnitRequest'];
+export type Topic = Schemas['Topic'];
+export type TopicList = Schemas['TopicList'];
+export type TopicSource = Schemas['TopicSource'];
+export type CreateTopicRequest = Schemas['CreateTopicRequest'];
+export type UpdateTopicRequest = Schemas['UpdateTopicRequest'];
+export type ReorderTopicsRequest = Schemas['ReorderTopicsRequest'];
+export type Prerequisite = Schemas['Prerequisite'];
+export type PrereqStrength = Schemas['PrereqStrength'];
+export type PrereqSource = Schemas['PrereqSource'];
+export type AddPrerequisiteRequest = Schemas['AddPrerequisiteRequest'];
+export type UpdatePrerequisiteRequest = Schemas['UpdatePrerequisiteRequest'];
+export type PrerequisiteGraph = Schemas['PrerequisiteGraph'];
+export type PrerequisiteGraphNode = Schemas['PrerequisiteGraphNode'];
 
 // ── Internal AI service (Python, services/ai): used by apps/api only ─────────────────
 export type {

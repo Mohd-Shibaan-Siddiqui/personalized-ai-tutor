@@ -14,11 +14,21 @@ import {
 import { courseListResponse, courseResponse } from '../../src/modules/courses/courses.schemas.js';
 import { examListResponse, examResponse } from '../../src/modules/exams/exams.schemas.js';
 import { healthResponse } from '../../src/modules/health/health.routes.js';
+import {
+  prerequisiteGraphResponse,
+  prerequisiteResponse,
+} from '../../src/modules/prerequisites/prerequisites.schemas.js';
 import { profileResponse } from '../../src/modules/profile/profile.schemas.js';
 import {
   subjectListResponse,
   subjectResponse,
 } from '../../src/modules/subjects/subjects.schemas.js';
+import {
+  syllabusResponse,
+  topicListResponse,
+  topicResponse,
+  unitResponse,
+} from '../../src/modules/syllabus/syllabus.schemas.js';
 import { buildOpenApiDocument } from '../../src/openapi/document.js';
 import {
   buildApp,
@@ -26,6 +36,7 @@ import {
   refreshWith,
   registerUser,
   student,
+  studentWithSubject,
   VALID_COURSE,
 } from '../api-helpers.js';
 import { resetDatabase, testConfig } from '../helpers.js';
@@ -130,6 +141,62 @@ describe('academic structure responses match their documented schemas', () => {
     expectMatches(
       examResponse,
       (await api.patch(`/api/v1/exams/${exam.body.id}`, { durationMinutes: 180 })).body,
+    );
+  });
+});
+
+describe('syllabus and prerequisite responses match their documented schemas', () => {
+  it('units, topics, tree, reorder, links and graph', async () => {
+    const { api, subject, topic, addSubject } = await studentWithSubject(app);
+    const unit = await api.post(`/api/v1/subjects/${subject.id}/units`, { title: 'Unit I' });
+    expectMatches(unitResponse, unit.body);
+    expectMatches(
+      unitResponse,
+      (await api.patch(`/api/v1/units/${unit.body.id}`, { title: 'U1' })).body,
+    );
+
+    const created = await api.post(`/api/v1/subjects/${subject.id}/topics`, {
+      title: 'Normalization',
+      unitId: unit.body.id,
+      learningObjectives: ['Explain 3NF'],
+      syllabusWeight: 1.5,
+    });
+    expectMatches(topicResponse, created.body);
+    const child = await topic('3NF', { parentTopicId: created.body.id });
+    await topic('BCNF', { parentTopicId: created.body.id });
+    expectMatches(
+      topicResponse,
+      (await api.patch(`/api/v1/topics/${child.id}`, { difficulty: 3 })).body,
+    );
+    expectMatches(
+      syllabusResponse,
+      (await api.get(`/api/v1/subjects/${subject.id}/syllabus`)).body,
+    );
+    const siblings = (
+      await prisma.topic.findMany({ where: { parentTopicId: created.body.id } })
+    ).map((t) => t.id);
+    expectMatches(
+      topicListResponse,
+      (await api.post('/api/v1/topics/reorder', { orderedIds: siblings.reverse() })).body,
+    );
+
+    const maths = await addSubject('Maths');
+    const sets = await topic('Sets', {}, maths.id);
+    const link = await api.post(`/api/v1/topics/${created.body.id}/prerequisites`, {
+      prerequisiteTopicId: sets.id,
+    });
+    expectMatches(prerequisiteResponse, link.body);
+    expectMatches(
+      prerequisiteResponse,
+      (
+        await api.patch(`/api/v1/topics/${created.body.id}/prerequisites/${sets.id}`, {
+          strength: 'HELPFUL',
+        })
+      ).body,
+    );
+    expectMatches(
+      prerequisiteGraphResponse,
+      (await api.get(`/api/v1/subjects/${subject.id}/prerequisite-graph`)).body,
     );
   });
 });
