@@ -286,7 +286,7 @@ function PrerequisitesEditor({ topic }: { topic: TopicNode }) {
             <option value="">Choose a topic…</option>
             {options.map((n) => (
               <option key={n.id} value={n.id}>
-                {'  '.repeat(n.depth)}
+                {'\u00A0\u00A0'.repeat(n.depth)}
                 {n.title}
               </option>
             ))}

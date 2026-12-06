@@ -6,6 +6,7 @@ import helmet from 'helmet';
 import { pinoHttp } from 'pino-http';
 import type { Config } from './config/env.js';
 import type { AiClient } from './integrations/ai/aiClient.js';
+import { createLocalStorage } from './integrations/storage/localStorage.js';
 import type { Logger } from './lib/logger.js';
 import type { PrismaClient } from './lib/prisma.js';
 import { authenticate } from './middleware/authenticate.js';
@@ -21,9 +22,13 @@ import { createAuthService, type PasswordHasher } from './modules/auth/auth.serv
 import { createTokenService } from './modules/auth/token.service.js';
 import { courseRouter } from './modules/courses/courses.routes.js';
 import { createCourseService } from './modules/courses/courses.service.js';
+import { documentRouter } from './modules/documents/documents.routes.js';
+import { createDocumentService } from './modules/documents/documents.service.js';
 import { examRouter } from './modules/exams/exams.routes.js';
 import { createExamService } from './modules/exams/exams.service.js';
 import { healthRouter } from './modules/health/health.routes.js';
+import { jobRouter } from './modules/jobs/jobs.routes.js';
+import { createJobService } from './modules/jobs/jobs.service.js';
 import { prerequisiteRouter } from './modules/prerequisites/prerequisites.routes.js';
 import { createPrerequisiteService } from './modules/prerequisites/prerequisites.service.js';
 import { profileRouter } from './modules/profile/profile.routes.js';
@@ -65,7 +70,7 @@ export function createApp(deps: AppDeps, options: AppOptions = {}): Express {
       autoLogging: { ignore: (req) => req.url === '/health' },
     }),
   );
-  // JSON bodies only, small limit. File uploads (Phase 3) use their own route-level parser.
+  // JSON bodies only, small limit. File uploads use their own parser (multer, documents routes).
   app.use(express.json({ limit: '100kb' }));
 
   // Operational endpoint, outside the versioned API (architecture § 11).
@@ -89,6 +94,9 @@ export function createApp(deps: AppDeps, options: AppOptions = {}): Express {
   const exams = createExamService({ prisma, subjects });
   const syllabus = createSyllabusService({ prisma, subjects });
   const prerequisites = createPrerequisiteService({ prisma, subjects });
+  const storage = createLocalStorage(config.storageDir);
+  const documents = createDocumentService({ prisma, storage, subjects });
+  const jobs = createJobService({ prisma, ...(options.now && { now: options.now }) });
   const limiters = createRateLimiters(options.rateLimits ?? DEFAULT_RATE_LIMITS);
 
   // Public API, in two parts:
@@ -107,6 +115,8 @@ export function createApp(deps: AppDeps, options: AppOptions = {}): Express {
   protectedApi.use(examRouter({ exams }));
   protectedApi.use(syllabusRouter({ syllabus }));
   protectedApi.use(prerequisiteRouter({ prerequisites }));
+  protectedApi.use(documentRouter({ documents, storage, uploadLimiter: limiters.uploads }));
+  protectedApi.use(jobRouter({ jobs }));
 
   options.registerTestRoutes?.({ publicApi, protectedApi });
 

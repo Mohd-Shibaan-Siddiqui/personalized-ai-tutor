@@ -3,7 +3,9 @@
 // cookie). Mock only: passwords are stored in plain text here. Never do this for real.
 import type {
   Course,
+  DocumentRecord,
   Exam,
+  Job,
   Prerequisite,
   Profile,
   Subject,
@@ -24,6 +26,9 @@ export type Owned<T> = T & { userId: string };
 export type MockUnit = Owned<Unit>;
 /** normalizedTitle is kept like the real column, for the duplicate-sibling rule. */
 export type MockTopic = Owned<Topic> & { normalizedTitle: string };
+/** fingerprint stands in for the real sha256 column (duplicate uploads). */
+export type MockDocument = Owned<DocumentRecord> & { fingerprint: string };
+export type MockJob = Owned<Job> & { documentId: string | null };
 
 type MockState = {
   users: MockUser[];
@@ -35,6 +40,8 @@ type MockState = {
   exams: Owned<Exam>[];
   topics: MockTopic[];
   prerequisites: Owned<Prerequisite>[];
+  documents: MockDocument[];
+  jobs: MockJob[];
 };
 
 const STORAGE_KEY = 'ai-tutor-mock-api';
@@ -119,6 +126,8 @@ function initialState(): MockState {
     exams: [],
     topics: [],
     prerequisites: [],
+    documents: [],
+    jobs: [],
   };
 }
 
@@ -134,6 +143,10 @@ function load(): MockState {
 }
 
 let state = load();
+
+/** Uploaded file contents, by document ID. In memory only (files can be 25 MB, too big
+ * for localStorage), so after a reload in mock mode a download finds no bytes. */
+export const fileBytes = new Map<string, Uint8Array>();
 
 export const db = {
   get state(): MockState {
@@ -152,4 +165,5 @@ export const db = {
 export function resetMockDb(): void {
   globalThis.localStorage?.removeItem(STORAGE_KEY);
   state = initialState();
+  fileBytes.clear();
 }

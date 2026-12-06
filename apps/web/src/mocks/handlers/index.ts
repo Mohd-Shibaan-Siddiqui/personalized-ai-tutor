@@ -1,5 +1,6 @@
 import { academicsHandlers } from './academics';
 import { authHandlers } from './auth';
+import { documentHandlers } from './documents';
 import { profileHandlers } from './profile';
 import { syllabusHandlers } from './syllabus';
 
@@ -9,4 +10,5 @@ export const handlers = [
   ...profileHandlers,
   ...academicsHandlers,
   ...syllabusHandlers,
+  ...documentHandlers,
 ];

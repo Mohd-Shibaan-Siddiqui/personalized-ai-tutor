@@ -1130,6 +1130,201 @@ components:
             - true
           description: "Confirms an AI suggestion: source AI_SUGGESTED → AI_CONFIRMED"
       additionalProperties: false
+    DocumentUploadResponse:
+      type: object
+      properties:
+        document:
+          $ref: "#/components/schemas/Document"
+        jobId:
+          type:
+            - string
+            - "null"
+          format: uuid
+          description: "Phase 2: always null (no ingestion yet). Phase 3: the ingestion job."
+      required:
+        - document
+        - jobId
+      additionalProperties: false
+    Document:
+      type: object
+      properties:
+        id:
+          type: string
+          format: uuid
+        title:
+          type: string
+        docType:
+          $ref: "#/components/schemas/DocumentType"
+        courseId:
+          type:
+            - string
+            - "null"
+          format: uuid
+        subjectId:
+          type:
+            - string
+            - "null"
+          format: uuid
+        originalFilename:
+          type: string
+          description: For display only
+        mimeType:
+          type: string
+          description: Verified from the content, not the upload
+        sizeBytes:
+          type: integer
+        status:
+          $ref: "#/components/schemas/DocumentStatus"
+        pageCount:
+          type:
+            - integer
+            - "null"
+        extractionMethod:
+          anyOf:
+            - $ref: "#/components/schemas/ExtractionMethod"
+            - type: "null"
+        errorMessage:
+          type:
+            - string
+            - "null"
+        processedAt:
+          type:
+            - string
+            - "null"
+          format: date-time
+        createdAt:
+          type: string
+          format: date-time
+      required:
+        - id
+        - title
+        - docType
+        - courseId
+        - subjectId
+        - originalFilename
+        - mimeType
+        - sizeBytes
+        - status
+        - pageCount
+        - extractionMethod
+        - errorMessage
+        - processedAt
+        - createdAt
+      additionalProperties: false
+    DocumentType:
+      type: string
+      enum:
+        - SYLLABUS
+        - LECTURE_NOTES
+        - TEACHER_MATERIAL
+        - TEXTBOOK
+        - ASSIGNMENT
+        - PYQ_PAPER
+        - OTHER
+    DocumentStatus:
+      type: string
+      enum:
+        - QUEUED
+        - PROCESSING
+        - READY
+        - FAILED
+    ExtractionMethod:
+      type: string
+      enum:
+        - TEXT_LAYER
+        - OCR
+        - MIXED
+    UploadDocumentRequest:
+      type: object
+      properties:
+        docType:
+          type: string
+          enum:
+            - SYLLABUS
+        subjectId:
+          type: string
+          format: uuid
+        title:
+          type:
+            - string
+            - "null"
+          maxLength: 200
+        file:
+          type: string
+          format: binary
+          description: PDF, TXT or MD, at most 25 MB. The type is checked from the content.
+      required:
+        - docType
+        - subjectId
+        - file
+      additionalProperties: false
+    Job:
+      type: object
+      properties:
+        id:
+          type: string
+          format: uuid
+        type:
+          $ref: "#/components/schemas/JobType"
+        status:
+          $ref: "#/components/schemas/JobStatus"
+        progress:
+          type:
+            - integer
+            - "null"
+          minimum: 0
+          maximum: 100
+        errorMessage:
+          type:
+            - string
+            - "null"
+          description: Safe to show to the student
+        createdAt:
+          type: string
+          format: date-time
+        finishedAt:
+          type:
+            - string
+            - "null"
+          format: date-time
+        links:
+          type: object
+          properties:
+            resource:
+              type:
+                - string
+                - "null"
+              description: What the job produces, to fetch after SUCCEEDED (e.g. the syllabus draft)
+          required:
+            - resource
+          additionalProperties: false
+      required:
+        - id
+        - type
+        - status
+        - progress
+        - errorMessage
+        - createdAt
+        - finishedAt
+        - links
+      additionalProperties: false
+    JobType:
+      type: string
+      enum:
+        - DOCUMENT_INGEST
+        - SYLLABUS_EXTRACTION
+        - PYQ_EXTRACTION
+        - TEACHER_MATERIAL_ANALYSIS
+        - ANSWER_EVALUATION
+        - MATERIAL_GENERATION
+    JobStatus:
+      type: string
+      enum:
+        - PENDING
+        - RUNNING
+        - SUCCEEDED
+        - FAILED
+        - CANCELLED
   parameters: {}
 paths:
   /health:
@@ -2604,6 +2799,305 @@ paths:
                 $ref: "#/components/schemas/ErrorBody"
         "404":
           description: NOT_FOUND
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorBody"
+        "429":
+          description: RATE_LIMITED
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorBody"
+  /api/v1/documents:
+    post:
+      tags:
+        - Documents
+      summary: Upload a syllabus (PDF, TXT or MD, at most 25 MB)
+      description: "multipart/form-data. The type is decided from the content (PDF header; UTF-8 text). Phase 2: SYLLABUS only, answers 201 with jobId null. Limit: 30 uploads per hour."
+      security: *a2
+      requestBody:
+        required: true
+        content:
+          multipart/form-data:
+            schema:
+              $ref: "#/components/schemas/UploadDocumentRequest"
+      responses:
+        "201":
+          description: Stored
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/DocumentUploadResponse"
+        "400":
+          description: VALIDATION_FAILED
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorBody"
+        "401":
+          description: UNAUTHENTICATED | TOKEN_EXPIRED
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorBody"
+        "404":
+          description: NOT_FOUND
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorBody"
+        "409":
+          description: DUPLICATE_DOCUMENT
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorBody"
+        "413":
+          description: PAYLOAD_TOO_LARGE
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorBody"
+        "415":
+          description: UNSUPPORTED_MEDIA_TYPE
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorBody"
+        "429":
+          description: RATE_LIMITED
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorBody"
+  /api/v1/documents/{id}:
+    get:
+      tags:
+        - Documents
+      summary: A document with its processing status
+      security: *a2
+      parameters:
+        - schema:
+            type: string
+            format: uuid
+          required: true
+          name: id
+          in: path
+      responses:
+        "200":
+          description: Document
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Document"
+        "400":
+          description: VALIDATION_FAILED
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorBody"
+        "401":
+          description: UNAUTHENTICATED | TOKEN_EXPIRED
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorBody"
+        "404":
+          description: NOT_FOUND
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorBody"
+        "429":
+          description: RATE_LIMITED
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorBody"
+    delete:
+      tags:
+        - Documents
+      summary: Delete a document, its jobs and its file
+      security: *a2
+      parameters:
+        - schema:
+            type: string
+            format: uuid
+          required: true
+          name: id
+          in: path
+      responses:
+        "204":
+          description: Deleted
+        "400":
+          description: VALIDATION_FAILED
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorBody"
+        "401":
+          description: UNAUTHENTICATED | TOKEN_EXPIRED
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorBody"
+        "404":
+          description: NOT_FOUND
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorBody"
+        "429":
+          description: RATE_LIMITED
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorBody"
+  /api/v1/documents/{id}/file:
+    get:
+      tags:
+        - Documents
+      summary: "The original file (inline; Content-Security-Policy: sandbox)"
+      security: *a2
+      parameters:
+        - schema:
+            type: string
+            format: uuid
+          required: true
+          name: id
+          in: path
+      responses:
+        "200":
+          description: The stored bytes, with the verified Content-Type
+          content:
+            application/pdf:
+              schema:
+                type: string
+                format: binary
+            text/plain:
+              schema:
+                type: string
+                format: binary
+            text/markdown:
+              schema:
+                type: string
+                format: binary
+        "400":
+          description: VALIDATION_FAILED
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorBody"
+        "401":
+          description: UNAUTHENTICATED | TOKEN_EXPIRED
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorBody"
+        "404":
+          description: NOT_FOUND
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorBody"
+        "429":
+          description: RATE_LIMITED
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorBody"
+        "500":
+          description: INTERNAL
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorBody"
+  /api/v1/jobs/{id}:
+    get:
+      tags:
+        - Jobs
+      summary: Job status for polling (every 2 s for 20 s, then every 5 s)
+      security: *a2
+      parameters:
+        - schema:
+            type: string
+            format: uuid
+          required: true
+          name: id
+          in: path
+      responses:
+        "200":
+          description: Job
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Job"
+        "400":
+          description: VALIDATION_FAILED
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorBody"
+        "401":
+          description: UNAUTHENTICATED | TOKEN_EXPIRED
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorBody"
+        "404":
+          description: NOT_FOUND
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorBody"
+        "429":
+          description: RATE_LIMITED
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorBody"
+  /api/v1/jobs/{id}/cancel:
+    post:
+      tags:
+        - Jobs
+      summary: Cancel a pending or running job (a running one stops at its next step)
+      description: "Cancelling a cancelled job changes nothing. A finished job: 409 INVALID_STATE."
+      security: *a2
+      parameters:
+        - schema:
+            type: string
+            format: uuid
+          required: true
+          name: id
+          in: path
+      responses:
+        "202":
+          description: Cancelled
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Job"
+        "400":
+          description: VALIDATION_FAILED
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorBody"
+        "401":
+          description: UNAUTHENTICATED | TOKEN_EXPIRED
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorBody"
+        "404":
+          description: NOT_FOUND
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorBody"
+        "409":
+          description: INVALID_STATE
           content:
             application/json:
               schema:

@@ -20,12 +20,18 @@ import {
   updateCourseBody,
 } from '../modules/courses/courses.schemas.js';
 import {
+  documentResponse,
+  uploadRequest,
+  uploadResponse,
+} from '../modules/documents/documents.schemas.js';
+import {
   createExamBody,
   examListResponse,
   examResponse,
   updateExamBody,
 } from '../modules/exams/exams.schemas.js';
 import { healthResponse } from '../modules/health/health.routes.js';
+import { jobResponse } from '../modules/jobs/jobs.schemas.js';
 import {
   addPrerequisiteBody,
   prerequisiteGraphResponse,
@@ -582,6 +588,105 @@ export function buildOpenApiDocument() {
     responses: {
       204: { description: 'Deleted' },
       ...errors(...AUTH_ERRORS, 'VALIDATION_FAILED', 'NOT_FOUND'),
+    },
+  });
+
+  registry.registerPath({
+    method: 'post',
+    path: '/api/v1/documents',
+    tags: ['Documents'],
+    summary: 'Upload a syllabus (PDF, TXT or MD, at most 25 MB)',
+    description:
+      'multipart/form-data. The type is decided from the content (PDF header; UTF-8 text). ' +
+      'Phase 2: SYLLABUS only, answers 201 with jobId null. Limit: 30 uploads per hour.',
+    security: authenticated,
+    request: {
+      body: { content: { 'multipart/form-data': { schema: uploadRequest } }, required: true },
+    },
+    responses: {
+      201: { description: 'Stored', content: json(uploadResponse) },
+      ...errors(
+        ...AUTH_ERRORS,
+        'VALIDATION_FAILED',
+        'NOT_FOUND',
+        'DUPLICATE_DOCUMENT',
+        'PAYLOAD_TOO_LARGE',
+        'UNSUPPORTED_MEDIA_TYPE',
+      ),
+    },
+  });
+
+  registry.registerPath({
+    method: 'get',
+    path: '/api/v1/documents/{id}',
+    tags: ['Documents'],
+    summary: 'A document with its processing status',
+    security: authenticated,
+    request: { params: idParams },
+    responses: {
+      200: { description: 'Document', content: json(documentResponse) },
+      ...errors(...AUTH_ERRORS, 'VALIDATION_FAILED', 'NOT_FOUND'),
+    },
+  });
+
+  const binary = { schema: z.string().meta({ format: 'binary' }) };
+  registry.registerPath({
+    method: 'get',
+    path: '/api/v1/documents/{id}/file',
+    tags: ['Documents'],
+    summary: 'The original file (inline; Content-Security-Policy: sandbox)',
+    security: authenticated,
+    request: { params: idParams },
+    responses: {
+      200: {
+        description: 'The stored bytes, with the verified Content-Type',
+        content: {
+          'application/pdf': binary,
+          'text/plain': binary,
+          'text/markdown': binary,
+        },
+      },
+      ...errors(...AUTH_ERRORS, 'VALIDATION_FAILED', 'NOT_FOUND', 'INTERNAL'),
+    },
+  });
+
+  registry.registerPath({
+    method: 'delete',
+    path: '/api/v1/documents/{id}',
+    tags: ['Documents'],
+    summary: 'Delete a document, its jobs and its file',
+    security: authenticated,
+    request: { params: idParams },
+    responses: {
+      204: { description: 'Deleted' },
+      ...errors(...AUTH_ERRORS, 'VALIDATION_FAILED', 'NOT_FOUND'),
+    },
+  });
+
+  registry.registerPath({
+    method: 'get',
+    path: '/api/v1/jobs/{id}',
+    tags: ['Jobs'],
+    summary: 'Job status for polling (every 2 s for 20 s, then every 5 s)',
+    security: authenticated,
+    request: { params: idParams },
+    responses: {
+      200: { description: 'Job', content: json(jobResponse) },
+      ...errors(...AUTH_ERRORS, 'VALIDATION_FAILED', 'NOT_FOUND'),
+    },
+  });
+
+  registry.registerPath({
+    method: 'post',
+    path: '/api/v1/jobs/{id}/cancel',
+    tags: ['Jobs'],
+    summary: 'Cancel a pending or running job (a running one stops at its next step)',
+    description: 'Cancelling a cancelled job changes nothing. A finished job: 409 INVALID_STATE.',
+    security: authenticated,
+    request: { params: idParams },
+    responses: {
+      202: { description: 'Cancelled', content: json(jobResponse) },
+      ...errors(...AUTH_ERRORS, 'VALIDATION_FAILED', 'NOT_FOUND', 'INVALID_STATE'),
     },
   });
 

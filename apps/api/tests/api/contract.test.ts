@@ -12,8 +12,14 @@ import {
   currentUserResponse,
 } from '../../src/modules/auth/auth.schemas.js';
 import { courseListResponse, courseResponse } from '../../src/modules/courses/courses.schemas.js';
+import {
+  documentResponse,
+  MAX_UPLOAD_BYTES,
+  uploadResponse,
+} from '../../src/modules/documents/documents.schemas.js';
 import { examListResponse, examResponse } from '../../src/modules/exams/exams.schemas.js';
 import { healthResponse } from '../../src/modules/health/health.routes.js';
+import { jobResponse } from '../../src/modules/jobs/jobs.schemas.js';
 import {
   prerequisiteGraphResponse,
   prerequisiteResponse,
@@ -200,6 +206,41 @@ describe('syllabus and prerequisite responses match their documented schemas', (
       prerequisiteGraphResponse,
       (await api.get(`/api/v1/subjects/${subject.id}/prerequisite-graph`)).body,
     );
+  });
+});
+
+describe('document and job responses match their documented schemas', () => {
+  it('upload, get, job, cancel; 409 duplicate, 413 and 415 errors', async () => {
+    const { api, accessToken, userId, subject } = await studentWithSubject(app);
+    const send = (content: Buffer, filename: string) =>
+      request(app)
+        .post('/api/v1/documents')
+        .auth(accessToken, bearer)
+        .attach('file', content, filename)
+        .field('docType', 'SYLLABUS')
+        .field('subjectId', subject.id);
+    const pdf = Buffer.from(`%PDF-1.7 contract ${crypto.randomUUID()}`);
+
+    const uploaded = await send(pdf, 'syllabus.pdf');
+    expect(uploaded.status).toBe(201);
+    expectMatches(uploadResponse, uploaded.body);
+    const id = uploaded.body.document.id as string;
+    expectMatches(documentResponse, (await api.get(`/api/v1/documents/${id}`)).body);
+
+    for (const res of [
+      await send(pdf, 'again.pdf'),
+      await send(Buffer.from('not a pdf'), 'fake.pdf'),
+      await send(Buffer.alloc(MAX_UPLOAD_BYTES + 1, 0x41), 'big.txt'),
+    ]) {
+      expect([409, 415, 413]).toContain(res.status);
+      expectMatches(errorBodySchema, res.body);
+    }
+
+    const job = await prisma.processingJob.create({
+      data: { userId, jobType: 'SYLLABUS_EXTRACTION', payload: { subjectId: subject.id } },
+    });
+    expectMatches(jobResponse, (await api.get(`/api/v1/jobs/${job.id}`)).body);
+    expectMatches(jobResponse, (await api.post(`/api/v1/jobs/${job.id}/cancel`)).body);
   });
 });
 

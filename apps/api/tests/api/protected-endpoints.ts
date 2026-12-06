@@ -37,4 +37,10 @@ export const PROTECTED: {
   { method: 'post', path: '/api/v1/topics/{id}/prerequisites' },
   { method: 'patch', path: '/api/v1/topics/{id}/prerequisites/{prerequisiteTopicId}' },
   { method: 'delete', path: '/api/v1/topics/{id}/prerequisites/{prerequisiteTopicId}' },
+  { method: 'post', path: '/api/v1/documents' },
+  { method: 'get', path: '/api/v1/documents/{id}' },
+  { method: 'get', path: '/api/v1/documents/{id}/file' },
+  { method: 'delete', path: '/api/v1/documents/{id}' },
+  { method: 'get', path: '/api/v1/jobs/{id}' },
+  { method: 'post', path: '/api/v1/jobs/{id}/cancel' },
 ];

@@ -137,7 +137,7 @@ node -e "console.log(require('crypto').randomBytes(48).toString('base64url'))"
 | `WEB_ORIGIN` | `http://localhost:5173` (CORS + Origin check) |
 | `AI_SERVICE_URL` | `http://127.0.0.1:8000` |
 | `AI_INTERNAL_TOKEN` | generated secret (**same value** as in the AI service) |
-| `STORAGE_DIR` | absolute path to the repo's `storage/` folder |
+| `STORAGE_DIR` | optional; default: the repo's `storage/` folder (uploads, git-ignored). Tests use a temporary folder |
 
 **`services/ai/.env`** (✅ = used now; the rest arrives with Phase 3 ingestion)
 | Variable | Example |

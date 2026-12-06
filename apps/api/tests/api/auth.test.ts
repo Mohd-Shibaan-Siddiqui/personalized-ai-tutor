@@ -2,6 +2,7 @@
 import request from 'supertest';
 import { afterAll, beforeEach, describe, expect, it, vi } from 'vitest';
 import { hashPassword, verifyPassword } from '../../src/lib/password.js';
+import { DEFAULT_RATE_LIMITS } from '../../src/middleware/rateLimits.js';
 import { createPrisma } from '../../src/lib/prisma.js';
 import { hashRefreshToken } from '../../src/modules/auth/token.service.js';
 import {
@@ -178,7 +179,7 @@ describe('POST /auth/login', () => {
 
   it('rate-limits repeated attempts per IP + email, with Retry-After', async () => {
     const limited = buildApp(config, prisma, {
-      rateLimits: { credentialAttempts: 3, refreshes: 30, general: 300 },
+      rateLimits: { ...DEFAULT_RATE_LIMITS, credentialAttempts: 3 },
     });
     const target = uniqueEmail('target');
     for (let i = 0; i < 3; i++) {

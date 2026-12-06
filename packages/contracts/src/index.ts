@@ -57,6 +57,15 @@ export type AddPrerequisiteRequest = Schemas['AddPrerequisiteRequest'];
 export type UpdatePrerequisiteRequest = Schemas['UpdatePrerequisiteRequest'];
 export type PrerequisiteGraph = Schemas['PrerequisiteGraph'];
 export type PrerequisiteGraphNode = Schemas['PrerequisiteGraphNode'];
+export type DocumentType = Schemas['DocumentType'];
+export type DocumentStatus = Schemas['DocumentStatus'];
+export type ExtractionMethod = Schemas['ExtractionMethod'];
+export type DocumentRecord = Schemas['Document']; // "Document" would shadow the DOM type
+export type UploadDocumentRequest = Schemas['UploadDocumentRequest'];
+export type DocumentUploadResponse = Schemas['DocumentUploadResponse'];
+export type JobType = Schemas['JobType'];
+export type JobStatus = Schemas['JobStatus'];
+export type Job = Schemas['Job'];
 
 // ── Internal AI service (Python, services/ai): used by apps/api only ─────────────────
 export type {

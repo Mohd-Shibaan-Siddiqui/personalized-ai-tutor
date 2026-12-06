@@ -1,8 +1,12 @@
 // Shared test setup: configuration pointing at the TEST database and a silent logger.
+import { tmpdir } from 'node:os';
+import { join } from 'node:path';
 import type { AiClient } from '../src/integrations/ai/aiClient.js';
 import { loadConfig, type Config } from '../src/config/env.js';
 import { createLogger } from '../src/lib/logger.js';
 import type { PrismaClient } from '../src/lib/prisma.js';
+
+export const TEST_STORAGE_DIR = join(tmpdir(), 'ai-tutor-test-storage');
 
 export function testConfig(overrides: Partial<Config> = {}): Config {
   const testUrl = process.env.TEST_DATABASE_URL;
@@ -16,7 +20,8 @@ export function testConfig(overrides: Partial<Config> = {}): Config {
     // Same algorithm, much faster: keeps the test suite quick.
     BCRYPT_COST: '4',
   });
-  return { ...config, ...overrides };
+  // Uploads go to a temporary folder, never into the repository's storage/.
+  return { ...config, storageDir: TEST_STORAGE_DIR, ...overrides };
 }
 
 export const silentLogger = createLogger({ logLevel: 'silent', nodeEnv: 'test' });
