@@ -130,6 +130,7 @@ node -e "console.log(require('crypto').randomBytes(48).toString('base64url'))"
 | `DATABASE_URL` | `postgresql://tutor_app:<pw>@localhost:5433/ai_tutor` |
 | `MIGRATION_DATABASE_URL` | `postgresql://tutor_migrator:<pw>@localhost:5433/ai_tutor` (used only by migration scripts) |
 | `TEST_DATABASE_URL` / `TEST_MIGRATION_DATABASE_URL` | Same, for the `ai_tutor_test` database (integration tests wipe it) |
+| `TEST_AI_DATABASE_URL` | `tutor_ai` on `ai_tutor_test`: the grant tests check the AI service's restricted role. Already have an `.env`? Run `npm run setup:env` again: it only adds what's missing |
 | `JWT_SECRET` | generated secret (≥ 32 characters) |
 | `ACCESS_TOKEN_TTL_MINUTES` / `REFRESH_TOKEN_TTL_DAYS` | `15` / `7` |
 | `BCRYPT_COST` | `12` (tests use 4; production refuses < 12) |

@@ -9,7 +9,7 @@
 #     tutor_migrator  owns the schema; used only by Prisma migrations. CREATEDB lets Prisma
 #                     create its temporary "shadow database" during `prisma migrate dev`.
 #     tutor_app       Node API at runtime: read/write data in tables, but cannot change the schema.
-#     tutor_ai        Python AI service: no table access yet. Phase 3 migrations grant it access
+#     tutor_ai        Python AI service: no table access from this script. Migrations grant it access
 #                     to document_chunks / processing_jobs only.
 #   Databases
 #     ai_tutor        development data

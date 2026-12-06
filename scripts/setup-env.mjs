@@ -76,6 +76,7 @@ const apiUrls = {
     rootEnv.TUTOR_MIGRATOR_PASSWORD,
     'ai_tutor_test',
   ),
+  TEST_AI_DATABASE_URL: url('tutor_ai', rootEnv.TUTOR_AI_PASSWORD, 'ai_tutor_test'),
 };
 syncFromExample('apps/api', (key, example) => apiUrls[key] ?? generateSecrets(key, example));
 
