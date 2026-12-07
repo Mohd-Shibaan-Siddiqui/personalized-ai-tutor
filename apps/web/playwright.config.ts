@@ -12,6 +12,8 @@
 //              AI    http://127.0.0.1:8100   Python service in mock mode (no model needed);
 //                                            its job worker uses ai_tutor_test as tutor_ai
 //
+// Uploads go to storage/e2e/ (both API and AI get it as STORAGE_DIR).
+//
 // Secrets and database URLs come from apps/api/.env (created by `npm run setup:env`;
 // CI runs the same script). Needs the database running: `npm run db:up`.
 import { readFileSync } from 'node:fs';
@@ -37,6 +39,11 @@ const required = (name: string): string => {
   return value;
 };
 const aiToken = required('AI_INTERNAL_TOKEN');
+// Uploaded files: Node writes them and the AI worker reads them, so both servers must get
+// the SAME folder. Set explicitly for both (a STORAGE_DIR in apps/api/.env or
+// services/ai/.env would otherwise send them to different places), and kept apart from
+// the dev uploads in storage/. Git-ignored like the rest of storage/.
+const storageDir = join(repo, 'storage', 'e2e');
 
 export default defineConfig({
   testDir: 'e2e',
@@ -85,6 +92,7 @@ export default defineConfig({
         // IPv4: psycopg's async connect to "localhost" tries ::1 first and hangs on Windows
         // (the database container listens on 127.0.0.1 only).
         DATABASE_URL: required('TEST_AI_DATABASE_URL').replace('@localhost:', '@127.0.0.1:'),
+        STORAGE_DIR: storageDir,
       },
       timeout: 120_000,
       reuseExistingServer: false,
@@ -105,6 +113,7 @@ export default defineConfig({
         MIGRATION_DATABASE_URL: required('TEST_MIGRATION_DATABASE_URL'),
         AI_SERVICE_URL: `http://127.0.0.1:${ports.ai}`,
         AI_INTERNAL_TOKEN: aiToken,
+        STORAGE_DIR: storageDir,
       },
       timeout: 120_000,
       reuseExistingServer: false,

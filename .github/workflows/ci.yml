@@ -174,7 +174,7 @@ jobs:
       - name: Install Chromium (and the Linux libraries it needs)
         run: npx playwright install --with-deps chromium
         working-directory: apps/web
-      - name: Smoke test (starts web, API and AI in mock mode itself)
+      - name: E2E tests (smoke + syllabus import; starts web, API and AI in mock mode itself)
         run: npm run test:e2e
       - name: Upload the Playwright report (open index.html; traces show each step)
         if: failure()
