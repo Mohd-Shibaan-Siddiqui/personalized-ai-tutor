@@ -1,6 +1,6 @@
 # Phase 2 Implementation Plan: Academic Structure + Syllabus Extraction
 
-> **Status:** APPROVED 2026-12-06 (all choices in § 4 accepted). **Amended 2026-12-08 (team decision):** the real-model extraction evaluation on 3 real syllabi is **deferred** (no representative real syllabi are available yet). It is a future validation task, no longer a Phase 2 exit criterion; see §§ 9–11 and `services/ai/eval/syllabus/README.md`.
+> **Status:** APPROVED 2026-12-06 (all choices in § 4 accepted). **COMPLETE 2026-12-08:** merged into `main` via PR #2, all exit criteria in § 11 met. **Amended 2026-12-08 (team decision):** the real-model extraction evaluation on 3 real syllabi is **deferred** (no representative real syllabi are available yet). It is a future validation task, no longer a Phase 2 exit criterion; see §§ 9–11 and `services/ai/eval/syllabus/README.md`.
 > **Duration:** Weeks 3–4 · **Effort:** ~55 team-hours (roadmap § 5), plus ~10 for the job infrastructure pulled forward from Phase 3 (§ 3)
 > **Golden-path step delivered:** **2**: create "DBMS" → upload the syllabus PDF → review and confirm the extracted topic tree + prerequisites (development-roadmap § 2)
 > **Starts after:** PR #1 (Phase 1) is merged. Phase 2 branches from `main`.
@@ -178,7 +178,7 @@ CI change: the `ai` job gets the database (same `db:up` + migrations as the `api
 
 - [x] In the browser against the real stack: onboarding with course + subject → upload a syllabus → review → confirm → tree + prerequisite graph shown; re-upload + `MERGE` keeps topic IDs. (Amended 2026-12-08: was "a real syllabus PDF"; with the AI in mock mode and the fixture syllabus. A real PDF with the live model is part of the deferred evaluation.) *Met 2026-12-08: `e2e/smoke.spec.ts` (onboarding with course + subject in the browser) and `e2e/syllabus.spec.ts` (upload → review → confirm → tree + graph → MERGE keeps all saved topic IDs).*
 - [x] The same flow works in mock mode (`dev:web:mock`, and the AI service with `AI_MODE=mock`). *Met 2026-12-08: `dev:web:mock` with a one-off Playwright run (onboarding → upload → review → REPLACE → graph → MERGE → scanned failure); the AI in mock mode is what the E2E uses.*
-- [ ] All tests in § 9 pass; CI green on the Phase 2 PR. *Locally all pass (2026-12-08: API 343, web 92, Python 137, E2E 4); **CI on the Phase 2 PR not run yet** (branch not pushed).*
+- [x] All tests in § 9 pass; CI green on the Phase 2 PR. *Met 2026-12-08: locally API 343, web 92, Python 137, E2E 4; on GitHub all 6 checks green on PR #2 (run 47904080256), which was then merged.*
 - ~~Extraction evaluated on 3 real syllabi and recorded in `model-evaluation.md`.~~ **Deferred 2026-12-08** (no real syllabi yet): a documented future validation task (`model-evaluation.md` § 5), not an exit criterion.
 - [x] Docs updated: api-documentation changelog, database-schema (grants moved to Phase 2), `CLAUDE.md`, `setup-guide.md` (new `.env` values), `module-status.md`.
 
