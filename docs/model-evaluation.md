@@ -1,6 +1,6 @@
 # Model Evaluation
 
-> Results of the model bake-off (ai-architecture § 2.4). Harness and how to run it: `services/ai/eval/bakeoff/README.md`.
+> Results of the model bake-off (ai-architecture § 2.4). Harness and how to run it: `services/ai/eval/bakeoff/README.md`. § 5: syllabus extraction with the live model (**deferred**).
 > **Status:** full bake-off measured 2026-12-06 (q8_0 KV cache). **Blind quality rating pending** (two members), so the default model is not confirmed yet; § 4 gives the provisional recommendation. `LLM_MODEL` stays `qwen3:4b-instruct-2507-q4_K_M` until the team decides.
 
 ## 1. Test machine (lead laptop)
@@ -66,3 +66,26 @@ All 3 models, 30 structured prompts (10 diagram, 10 quiz, 10 rubric), 15 explana
 
 **Not measured, by team decision (2026-12-06):** the KV-cache comparison (q8_0 against f16). q8_0 stays, as set in setup-guide § 4.1: it already passes speed and TTFT by a wide margin, and it uses less memory, which is the tight resource. To measure it later, see `services/ai/eval/bakeoff/README.md`.
 **Deferred to Phase 5:** grading agreement (needs teacher-marked answers).
+
+## 5. Syllabus extraction on real syllabi (Phase 2): deferred
+
+**Status: not run. There are no results.** Deferred on 2026-12-08 by team decision, because the team has no representative real syllabi yet (the plan asked for DBMS, Computer Networks and one more). This is a **future validation task, not a blocker**: Phase 2 and later phases go ahead without it (phase-2-plan § 11, amended).
+
+**What it will measure** (phase-2-plan § 9): with the chosen model in live mode, per real syllabus, the share of draft topics a student has to correct (edit, delete or add), suggested prerequisites kept vs removed, and extraction time. Procedure, prerequisites (Ollama, model, free RAM) and the read-only measuring query: `services/ai/eval/syllabus/README.md` and `measure_import.sql`. The query was checked on mock-mode drafts with a known review history (see the README); that checks the query, not the model.
+
+**What is already tested, and what it does not tell us:**
+
+| Test | What it proves | What it does NOT measure |
+|---|---|---|
+| `apps/web/e2e/syllabus.spec.ts` (AI in mock mode, fixture `dbms.txt`) | The whole flow works: upload → worker → draft → review/edit → REPLACE → graph → MERGE keeps topic IDs; scanned PDFs refused | Any model: mock mode extracts with rules, no LLM |
+| `services/ai/tests/test_syllabus_samples.py` (3 fixture syllabi: TXT, Markdown, generated PDF) | Text extraction and the rule-based pipeline on realistic layouts | The model's quality; the fixtures were written by us |
+| `services/ai/tests/test_syllabus_llm.py` (scripted fake model) | The live code path: prompts, validation, retry, fallback to rules | Real model output: the "model" is a script |
+| `dev:web:mock` run (2026-12-08) | The UI flow against MSW mocks | Anything on the server side |
+
+**Also not done yet:** the live extraction path has never run against a real Ollama model (only the scripted fake). The first real run will be this evaluation, or an earlier smoke run if the team wants one.
+
+When the evaluation runs, record one row per syllabus here (from `measure_import.sql`; `check` must be `ok`), with the date, the model and any notes on what the numbers miss (wrong nesting, unit boundaries):
+
+| Syllabus | Pages | Model | Draft topics | Edited | Deleted | Added | % needing correction | Suggested | Kept | Removed | Extraction time | Notes |
+|---|---|---|---|---|---|---|---|---|---|---|---|---|
+| *(not run)* | | | | | | | | | | | | |

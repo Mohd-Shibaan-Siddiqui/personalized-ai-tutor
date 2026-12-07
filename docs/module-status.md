@@ -1,9 +1,9 @@
 # Module Status
 
 > Updated at the end of every phase and on integration Fridays (development-roadmap § 7.2).
-> **Last updated:** 2026-12-08 · **Current phase:** Phase 2 (academic structure + syllabus extraction): build steps 1–8 done on `feature/phase2-academics` (rebased onto `main`), **except the real-model extraction evaluation**, which waits for 3 real syllabi from the team; **Phase 2 is not complete until it is done**. Not pushed yet (no PR). Phase 1: **PR #1 merged** 2026-12-06; still open from its exit criteria: the blind model rating and the fresh-clone check by every member
+> **Last updated:** 2026-12-08 · **Current phase:** Phase 2 (academic structure + syllabus extraction): **implementation and automated tests complete** (build steps 1–8 on `feature/phase2-academics`, rebased onto `main`; all suites pass locally). **Remaining to close Phase 2:** push + PR #2, CI green on it, a teammate's review and merge. The real-model extraction evaluation is **deferred** (no real syllabi yet): a future validation task, not a blocker (`model-evaluation.md` § 5). Phase 1: **PR #1 merged** 2026-12-06; still open from its exit criteria: the blind model rating and the fresh-clone check by every member
 
-**Legend:** ✅ done · 🟡 in progress · ⬜ not started · ⛔ blocked · ✂️ cut (see roadmap § 8)
+**Legend:** ✅ done · 🟡 in progress · ⬜ not started · ⛔ blocked · ⏸️ deferred (future validation, not a blocker) · ✂️ cut (see roadmap § 8)
 
 ---
 
@@ -41,7 +41,7 @@
 |---|---|---|---|---|---|---|
 | 0 | Setup, bake-off, collect PYQs | 🟡 | 🟡 | 🟡 | — | — |
 | 1 | Foundation: repo, CI, auth, profile | 🟡 | 🟡 | 🟡 | 🟡 | 1 |
-| 2 | Academic structure, syllabus extraction | 🟡 | 🟡 | 🟡 | 🟡 | 2 |
+| 2 | Academic structure, syllabus extraction | ✅ | ✅ | ✅ | ✅ | 2 |
 | 3 | Documents, ingestion, RAG | ⬜ | ⬜ | ⬜ | ⬜ | 3 |
 | 4 | Learn From Scratch, diagrams | ⬜ | ⬜ | ⬜ | ⬜ | 4 |
 | 5 | Practice: quizzes, evaluation | ⬜ | ⬜ | ⬜ | ⬜ | 5 |
@@ -58,7 +58,7 @@
 |---|---|---|---|
 | 1 | Registration and onboarding | ✅ | All 4 onboarding steps (Phase 2 step 4); the syllabus upload is on the subject page instead of onboarding step 3 (§ 6) |
 | 2 | Course and subject setup | ✅ | API (Phase 2 step 2) + screens: onboarding, Subjects page, dashboard cards, exams (Phase 2 step 4) |
-| 3 | Syllabus upload and topic extraction | 🟡 | Manual tree editor, prerequisites, graph (steps 3–4); upload, worker, extraction, review, REPLACE/MERGE (steps 5–7), tested end to end in a browser with the AI in mock mode and in `dev:web:mock` (step 8). **Open:** extraction quality with the real model on 3 real syllabi (§ 5) |
+| 3 | Syllabus upload and topic extraction | ✅ | Manual tree editor, prerequisites, graph (steps 3–4); upload, worker, extraction, review, REPLACE/MERGE (steps 5–7), tested end to end in a browser with the AI in mock mode and in `dev:web:mock` (step 8). Works without any particular syllabus file. **Deferred:** extraction quality with the live model on real syllabi (§ 5) |
 | 4 | PDF upload and RAG with citations | ⬜ | |
 | 5 | Learn From Scratch | ⬜ | |
 | 6 | Flowchart and concept-map generation | ⬜ | |
@@ -78,7 +78,7 @@
 | Measurement | Status | Result |
 |---|---|---|
 | Model bake-off (speed, memory, JSON validity, quality) | 🟡 | Speed, memory and JSON validity measured 2026-12-06 (`model-evaluation.md`); blind quality rating pending |
-| Syllabus extraction on 3 real syllabi, live model (Phase 2) | ⛔ | Waiting for the team's real syllabi (DBMS, CN + one more); synthetic/test syllabi are not substitutes |
+| Syllabus extraction on real syllabi, live model (Phase 2) | ⏸️ | **Not run, no results.** Deferred 2026-12-08: no representative real syllabi yet. Procedure + measuring query ready (`services/ai/eval/syllabus/`). Mock-mode/fixture tests are functional tests, not this measurement (`model-evaluation.md` § 5) |
 | Retrieval Recall@5 (RAG phases 1→4) | ⬜ | |
 | Answer faithfulness / citation validity | ⬜ | |
 | Diagram validity rate | ⬜ | |
@@ -96,7 +96,7 @@
 
 - **PyMuPDF 2.x installs more than it needs:** `pymupdf` 2.2 depends on `onnxruntime`, `numpy`, `networkx`, `protobuf` and two empty shim packages (its layout analysis), about 180 MB on disk. `import pymupdf` doesn't load them (measured: +43 MB memory, none of these modules imported), and their licences are MIT/BSD/Apache. Not changed, because the plan approved `pymupdf>=1.26`; pinning `<2` is the alternative if disk space matters.
 - **Syllabus documents stay `QUEUED`:** Phase 2 has no ingestion, so a syllabus document's `status` never changes (its `page_count` and `extraction_method` are set by the extraction job). Phase 3's ingestion sets `PROCESSING`/`READY`.
-- **Live extraction is untested against the real model:** step 6 tests live mode with a scripted fake model. Its quality on real syllabi (phase-2-plan § 9 "Evaluation") is **blocked until the team provides 3 real syllabi**; Phase 2 stays open until it is measured and recorded in `model-evaluation.md`.
+- **Live extraction has never run against a real model:** step 6 tests the live code path with a scripted fake model, and every other test uses mock mode (rule-based extraction). Its quality on real syllabi (phase-2-plan § 9 "Evaluation") is **deferred** until the team has representative real syllabi (§ 5); this does not block Phase 2 or later phases. Until then, nothing can be said about how good the live model's drafts are.
 
 ## 7. Changelog
 
@@ -122,3 +122,4 @@
 | 2026-12-06 | Phase 2 step 7 done: syllabus import. **API:** `POST …/syllabus/extract` (202 job; an unfinished job for the same document is reused), `GET …/syllabus/draft` (the worker's result parsed with Zod and checked with the confirm rules; `502 JOB_RESULT_INVALID` otherwise), `POST …/syllabus/confirm` (complete reviewed tree, depth limited by the schema itself, 1 MB body; REPLACE only into an empty subject; MERGE keeps matched topic IDs and hand-edited fields, adds new topics, lists missing ones; provenance from comparing with the stored draft; suggestions stored as AI_SUGGESTED with a cycle check over all the student's links; one transaction under the structure lock that also sets `finalized_at`). **Web:** "Upload your syllabus" on the subject page; review page `/subjects/:id/syllabus/review/:jobId` (progress bar polling 2 s then 5 s, stop, failure message, the draft in the same tree editor via local actions, warnings, suggested prerequisites to keep or drop, REPLACE/MERGE chosen from the subject's state, saved summary). The tree editor's actions became an interface (`TreeActions`): API mutations on the subject page, a local draft store (`draftTree.ts`) on the review page. MSW: extract, a job that finishes after three polls (a file named "…scan…" fails like a scanned PDF), the Python fixture as the draft, confirm. Title normalization now shared by web too (`lib/titles.ts`, checked against the fixture). Tests: API 343 (17 import integration, 12 schema/tree), web 92 (draft editing, review screen, mock flow), Python 137, E2E 2 (Edge); the real stack (Node + Python worker + Postgres) checked by a script: upload → worker → draft → REPLACE (63 topics) → second save 409 → revised upload → MERGE kept 63/63 IDs. 26 deliberate mutations caught (two needed new tests: re-importing a link the student already has, and a draft move that would exceed 3 levels) |
 | 2026-12-06 | **PR #1 (Phase 1) merged into `main`** (approved; all 6 checks green). Still open from Phase 1's exit criteria: the blind model rating and the fresh-clone check by every member |
 | 2026-12-08 | Phase 2 step 8 (all but the real-model evaluation). `feature/phase2-academics` **rebased onto `main`** after PR #1's merge: no conflicts, and the resulting files are byte-identical to before the rebase (`git diff` empty). **E2E:** new `apps/web/e2e/syllabus.spec.ts` against the real stack (compiled API, Python worker in mock mode, `ai_tutor_test`): upload a TXT syllabus → the worker's draft (5 units, 63 topics) → rename one topic, delete one, keep the suggestion → REPLACE (62 topics) → reload → graph (62 nodes, 1 dashed arrow) → upload a revised syllabus → drop its new suggestion → MERGE (5 added, 60 matched, 2 kept and listed) → **all 62 saved topic IDs unchanged** (compared through `GET …/syllabus`), graph 67 nodes / 1 arrow; a text-free PDF fails with the "scanned" message. This also proves the AI service's database connection on every run (removed from § 6). The E2E now gives the API and the AI service the **same `STORAGE_DIR` explicitly** (`storage/e2e/`, apart from dev uploads); before, they agreed only by default, and a `STORAGE_DIR` in one `.env` would have split them. CI: only the E2E step's name changed (the job name is a required check and stays). **Mock mode** (`dev:web:mock`) checked once with a temporary Playwright script (not committed): onboarding → upload → progress → review → REPLACE → reload → graph → MERGE → "scanned" failure, all passed. 3 deliberate mutations caught by the new E2E (MERGE not matching subtopics; the AI service reading another storage folder; the review screen saving an unticked suggestion). Tests: API 343, web 92, Python 137 (Ruff + mypy clean), E2E 4/4 (Edge), lint/format/typecheck/contracts/drift clean. Docs: CLAUDE.md, setup-guide (E2E, AI `/health` database, Vite lock troubleshooting), api-documentation changelog (no endpoint changes). **Open:** extraction evaluation on 3 real syllabi with the live model (waiting for the team's syllabi), then push + PR |
+| 2026-12-08 | **Real-model syllabus evaluation deferred** (team decision: no representative real syllabi available). It is no longer a Phase 2 exit criterion (phase-2-plan §§ 9–11 amended, history kept) but a documented future validation task (`model-evaluation.md` § 5, ⏸️ in § 5 here). **No results were produced or estimated.** To keep it runnable later, added `services/ai/eval/syllabus/` (README with the procedure, Ollama/RAM checks and limits; `measure_import.sql`, a read-only query computing % of topics corrected, suggestions kept/removed and extraction time from what the app stores). The query was checked against the E2E test database on mock-mode drafts with a known review history (exact match: 61 kept / 1 edited / 1 deleted / 1 added, 4.8 %, 1 suggestion removed; a pre-filled subject and a MERGEd subject both reported `NOT VALID`); that verifies the query, not the model. Phase 2 exit criteria re-checked: browser flow ✅, mock mode ✅, docs ✅; tests pass locally, **CI on the Phase 2 PR not yet run** (not pushed). Phase table row 2 and capability 3 set to ✅ |

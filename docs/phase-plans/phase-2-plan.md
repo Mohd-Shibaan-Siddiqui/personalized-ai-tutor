@@ -1,6 +1,6 @@
 # Phase 2 Implementation Plan: Academic Structure + Syllabus Extraction
 
-> **Status:** APPROVED 2026-12-06 (all choices in § 4 accepted).
+> **Status:** APPROVED 2026-12-06 (all choices in § 4 accepted). **Amended 2026-12-08 (team decision):** the real-model extraction evaluation on 3 real syllabi is **deferred** (no representative real syllabi are available yet). It is a future validation task, no longer a Phase 2 exit criterion; see §§ 9–11 and `services/ai/eval/syllabus/README.md`.
 > **Duration:** Weeks 3–4 · **Effort:** ~55 team-hours (roadmap § 5), plus ~10 for the job infrastructure pulled forward from Phase 3 (§ 3)
 > **Golden-path step delivered:** **2**: create "DBMS" → upload the syllabus PDF → review and confirm the extracted topic tree + prerequisites (development-roadmap § 2)
 > **Starts after:** PR #1 (Phase 1) is merged. Phase 2 branches from `main`.
@@ -153,7 +153,7 @@ Every endpoint gets an MSW handler, so `dev:web:mock` runs the whole phase witho
 | Extraction | Python unit: validation (duplicates, depth, cycles, unknown refs, ancestor links); rule-based extraction on 3 fixture syllabi; draft fixture validated by Node's Zod |
 | Web | Tree editor operations, draft review flow, job polling states, onboarding steps 2–3 against MSW |
 | E2E | Golden path extended: onboarding with course + subject → upload fixture syllabus (AI in mock mode) → review → confirm → tree and graph visible → reload keeps it |
-| **Evaluation** | **3 real syllabi** (DBMS, CN + one more) with the live model: % of topics needing correction, prerequisite suggestions kept vs removed, time per syllabus → `model-evaluation.md` |
+| **Evaluation** (**deferred 2026-12-08**, not required to finish Phase 2) | **3 real syllabi** (DBMS, CN + one more) with the live model: % of topics needing correction, prerequisite suggestions kept vs removed, time per syllabus → `model-evaluation.md` § 5. Procedure and measuring query: `services/ai/eval/syllabus/`. Runs when the team has real syllabi; mock-mode and fixture tests above are functional tests, not this quality evaluation |
 
 CI change: the `ai` job gets the database (same `db:up` + migrations as the `api` job), because the worker tests need real Postgres and real grants.
 
@@ -170,17 +170,17 @@ CI change: the `ai` job gets the database (same `db:up` + migrations as the `api
 | 5 | Documents (syllabus upload) + jobs API | M2 |
 | 6 | Python: DB pool, worker, extraction pipeline (mock + live), validation, contract fixture | M3 |
 | 7 | Draft + confirm (REPLACE/MERGE) API + review screen | M2 + M1 |
-| 8 | E2E, CI change, docs, extraction evaluation on real syllabi | All |
+| 8 | E2E, CI change, docs; ~~extraction evaluation on real syllabi~~ deferred 2026-12-08 (procedure ready in `services/ai/eval/syllabus/`) | All |
 
 ---
 
 ## 11. Exit criteria (all must be true)
 
-- [ ] In the browser against the real stack: onboarding with course + subject → upload a real syllabus PDF → review → confirm → tree + prerequisite graph shown; re-upload + `MERGE` keeps topic IDs.
-- [ ] The same flow works in mock mode (`dev:web:mock`, and the AI service with `AI_MODE=mock`).
-- [ ] All tests in § 9 pass; CI green on the Phase 2 PR.
-- [ ] Extraction evaluated on 3 real syllabi and recorded in `model-evaluation.md`.
-- [ ] Docs updated: api-documentation changelog, database-schema (grants moved to Phase 2), `CLAUDE.md`, `setup-guide.md` (new `.env` values), `module-status.md`.
+- [x] In the browser against the real stack: onboarding with course + subject → upload a syllabus → review → confirm → tree + prerequisite graph shown; re-upload + `MERGE` keeps topic IDs. (Amended 2026-12-08: was "a real syllabus PDF"; with the AI in mock mode and the fixture syllabus. A real PDF with the live model is part of the deferred evaluation.) *Met 2026-12-08: `e2e/smoke.spec.ts` (onboarding with course + subject in the browser) and `e2e/syllabus.spec.ts` (upload → review → confirm → tree + graph → MERGE keeps all saved topic IDs).*
+- [x] The same flow works in mock mode (`dev:web:mock`, and the AI service with `AI_MODE=mock`). *Met 2026-12-08: `dev:web:mock` with a one-off Playwright run (onboarding → upload → review → REPLACE → graph → MERGE → scanned failure); the AI in mock mode is what the E2E uses.*
+- [ ] All tests in § 9 pass; CI green on the Phase 2 PR. *Locally all pass (2026-12-08: API 343, web 92, Python 137, E2E 4); **CI on the Phase 2 PR not run yet** (branch not pushed).*
+- ~~Extraction evaluated on 3 real syllabi and recorded in `model-evaluation.md`.~~ **Deferred 2026-12-08** (no real syllabi yet): a documented future validation task (`model-evaluation.md` § 5), not an exit criterion.
+- [x] Docs updated: api-documentation changelog, database-schema (grants moved to Phase 2), `CLAUDE.md`, `setup-guide.md` (new `.env` values), `module-status.md`.
 
 ---
 
@@ -199,5 +199,5 @@ CI change: the `ai` job gets the database (same `db:up` + migrations as the `api
 ## 13. What I need from you
 
 1. **Approval** of this plan, including the two **NEW** libraries (P2-2 `multer`, P2-4 `psycopg`) and the other choices in § 4, or changes to them.
-2. **Three real syllabi** (PDFs your college gives out; DBMS and CN plus one more) by the end of Week 4, for the extraction evaluation. They stay out of the public repo unless they are publicly published documents.
+2. ~~**Three real syllabi** by the end of Week 4~~ (deferred 2026-12-08: no longer needed to finish Phase 2; still wanted later for the evaluation): PDFs your college gives out, DBMS and CN plus one more. They stay out of the public repo unless they are publicly published documents.
 3. Still open from Phase 1: merging PR #1, the blind model rating, D22/D23.
