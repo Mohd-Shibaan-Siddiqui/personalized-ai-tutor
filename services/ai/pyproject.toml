@@ -9,6 +9,9 @@ dependencies = [
     "pydantic>=2.14,<3",
     "pydantic-settings>=2.16,<3",
     "httpx>=0.29,<1",
+    "psycopg[binary]>=3.2",
+    "psycopg-pool>=3.2",
+    "pymupdf>=1.26",
 ]
 
 [dependency-groups]
@@ -28,6 +31,8 @@ target-version = "py312"
 # E/W style, F pyflakes, I import order, B bugbear, UP modern syntax, S security (bandit),
 # ASYNC async pitfalls, RUF ruff's own checks.
 select = ["E", "W", "F", "I", "B", "UP", "S", "ASYNC", "RUF"]
+# Syllabi really use these: "Unit – II", "⁃ item". Parsers must match them on purpose.
+allowed-confusables = ["–", "⁃"]
 
 [tool.ruff.lint.per-file-ignores]
 "tests/**" = ["S101", "S105", "S106"] # asserts and fake secrets are fine in tests
@@ -39,6 +44,12 @@ python_version = "3.12"
 strict = true
 plugins = ["pydantic.mypy"]
 files = ["app", "tests", "scripts", "eval"]
+
+# PyMuPDF ships type hints, but some functions (open, get_text) are unannotated. Only the
+# module that wraps PyMuPDF may call them; it checks the values it gets back.
+[[tool.mypy.overrides]]
+module = ["app.ingestion.text", "tests.test_text_extraction", "tests.samples"]
+disallow_untyped_calls = false
 
 # ── pytest ──────────────────────────────────────────────────────────────────
 [tool.pytest.ini_options]

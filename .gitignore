@@ -14,8 +14,9 @@ build/
 .env.*
 !.env.example
 
-# Uploaded files and local data
-storage/
+# Uploaded files and local data (only the repo-root folder: the leading slash keeps
+# source folders named "storage", like apps/api/src/integrations/storage, tracked)
+/storage/
 
 # Test and tool output
 coverage/

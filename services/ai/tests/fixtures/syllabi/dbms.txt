@@ -1,0 +1,29 @@
+DATABASE MANAGEMENT SYSTEMS (CS-301)
+L-T-P: 3-1-0    Credits: 4
+
+Course Objectives:
+1. To understand the issues involved in the design and implementation of a database system.
+2. To study physical and logical database design and database modelling.
+
+UNIT I
+Introduction (8 Hours)
+Database-System Applications, Purpose of Database Systems, View of Data: Data Abstraction, Instances and Schemas, Data Models; Database Languages: DDL, DML; Database Architecture, Database Users and Administrators.
+
+UNIT – II Relational Model and SQL (10 Hours)
+Structure of Relational Databases, Database Schema, Keys (Super key, Candidate key, Primary key, Foreign key). Relational Algebra: Selection, Projection, Joins, Set operations. SQL: Data definition, Basic structure of SQL queries, Nested subqueries, Aggregate functions. Advanced SQL: Triggers, Stored procedures.
+
+UNIT III: Database Design [CO3]
+Entity-Relationship Model: entity sets, relationship sets, attributes, mapping cardinalities.
+Normalization: Functional dependencies, 1NF, 2NF, 3NF, BCNF; Decomposition algorithms.
+
+Unit IV  Transactions and Concurrency Control
+Transaction concept, ACID properties, Schedules (Serializability, Recoverability). Concurrency control: Lock-based protocols, Two-phase locking, Timestamp-based protocols. Deadlock handling.
+
+UNIT V
+Storage and Indexing
+File organization, Indexing and Hashing (B+ tree index, Static hashing, Dynamic hashing). Query processing: Measures of query cost, Selection operation, Sorting, Join operation.
+
+Text Books:
+1. Silberschatz A., Korth H. F., Sudarshan S., "Database System Concepts", McGraw Hill.
+Reference Books:
+1. Elmasri R., Navathe S., "Fundamentals of Database Systems", Pearson.

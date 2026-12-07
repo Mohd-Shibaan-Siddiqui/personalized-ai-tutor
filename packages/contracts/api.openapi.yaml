@@ -137,6 +137,7 @@ components:
         - BUSINESS_RULE
         - RATE_LIMITED
         - INTERNAL
+        - JOB_RESULT_INVALID
         - AI_UNAVAILABLE
         - AI_BUSY
         - AI_TIMEOUT
@@ -299,6 +300,1721 @@ components:
         - breakMinutes
         - maxDailyStudyMinutes
       additionalProperties: false
+    CourseList:
+      type: object
+      properties:
+        items:
+          type: array
+          items:
+            $ref: "#/components/schemas/Course"
+      required:
+        - items
+      additionalProperties: false
+    Course:
+      type: object
+      properties:
+        id:
+          type: string
+          format: uuid
+        name:
+          type: string
+        semesterNumber:
+          type: integer
+        academicYear:
+          type: string
+        startsOn:
+          type:
+            - string
+            - "null"
+          format: date
+        endsOn:
+          type:
+            - string
+            - "null"
+          format: date
+        isActive:
+          type: boolean
+        createdAt:
+          type: string
+          format: date-time
+      required:
+        - id
+        - name
+        - semesterNumber
+        - academicYear
+        - startsOn
+        - endsOn
+        - isActive
+        - createdAt
+      additionalProperties: false
+    CreateCourseRequest:
+      type: object
+      properties:
+        name:
+          type: string
+          minLength: 1
+          maxLength: 120
+          example: B.Tech CSE, Semester 5
+        semesterNumber:
+          type: integer
+          minimum: 1
+          maximum: 12
+        academicYear:
+          type: string
+          pattern: ^\d{4}-\d{2}$
+          example: 2026-27
+        startsOn:
+          type:
+            - string
+            - "null"
+          format: date
+          description: Calendar date
+          example: 2026-07-15
+        endsOn:
+          type:
+            - string
+            - "null"
+          format: date
+          description: Calendar date
+          example: 2026-07-15
+        isActive:
+          type: boolean
+          description: Default true. Making a course active deactivates the previous one.
+      required:
+        - name
+        - semesterNumber
+        - academicYear
+      additionalProperties: false
+    UpdateCourseRequest:
+      type: object
+      properties:
+        name:
+          type: string
+          minLength: 1
+          maxLength: 120
+          example: B.Tech CSE, Semester 5
+        semesterNumber:
+          type: integer
+          minimum: 1
+          maximum: 12
+        academicYear:
+          type: string
+          pattern: ^\d{4}-\d{2}$
+          example: 2026-27
+        startsOn:
+          type:
+            - string
+            - "null"
+          format: date
+          description: Calendar date
+          example: 2026-07-15
+        endsOn:
+          type:
+            - string
+            - "null"
+          format: date
+          description: Calendar date
+          example: 2026-07-15
+        isActive:
+          type: boolean
+          description: Default true. Making a course active deactivates the previous one.
+      additionalProperties: false
+    SubjectList:
+      type: object
+      properties:
+        items:
+          type: array
+          items:
+            $ref: "#/components/schemas/Subject"
+      required:
+        - items
+      additionalProperties: false
+    Subject:
+      type: object
+      properties:
+        id:
+          type: string
+          format: uuid
+        courseId:
+          type: string
+          format: uuid
+        name:
+          type: string
+        code:
+          type:
+            - string
+            - "null"
+        selfRatedFamiliarity:
+          type:
+            - integer
+            - "null"
+        color:
+          type:
+            - string
+            - "null"
+        createdAt:
+          type: string
+          format: date-time
+      required:
+        - id
+        - courseId
+        - name
+        - code
+        - selfRatedFamiliarity
+        - color
+        - createdAt
+      additionalProperties: false
+    CreateSubjectRequest:
+      type: object
+      properties:
+        name:
+          type: string
+          minLength: 1
+          maxLength: 120
+          example: Database Management Systems
+        code:
+          type:
+            - string
+            - "null"
+          maxLength: 20
+          example: CS501
+        selfRatedFamiliarity:
+          type:
+            - integer
+            - "null"
+          minimum: 0
+          maximum: 4
+          description: The student's own rating, 0 = never studied … 4 = confident. Only a weak starting point for mastery (student-knowledge-model.md).
+        color:
+          type:
+            - string
+            - "null"
+          pattern: ^#[0-9A-Fa-f]{6}$
+          description: UI colour. Omitted on create → the next colour from a fixed palette.
+      required:
+        - name
+      additionalProperties: false
+    UpdateSubjectRequest:
+      type: object
+      properties:
+        name:
+          type: string
+          minLength: 1
+          maxLength: 120
+          example: Database Management Systems
+        code:
+          type:
+            - string
+            - "null"
+          maxLength: 20
+          example: CS501
+        selfRatedFamiliarity:
+          type:
+            - integer
+            - "null"
+          minimum: 0
+          maximum: 4
+          description: The student's own rating, 0 = never studied … 4 = confident. Only a weak starting point for mastery (student-knowledge-model.md).
+        color:
+          type:
+            - string
+            - "null"
+          pattern: ^#[0-9A-Fa-f]{6}$
+          description: UI colour. Omitted on create → the next colour from a fixed palette.
+      additionalProperties: false
+    ExamList:
+      type: object
+      properties:
+        items:
+          type: array
+          items:
+            $ref: "#/components/schemas/Exam"
+      required:
+        - items
+      additionalProperties: false
+    Exam:
+      type: object
+      properties:
+        id:
+          type: string
+          format: uuid
+        subjectId:
+          type: string
+          format: uuid
+        title:
+          type: string
+        examType:
+          $ref: "#/components/schemas/ExamType"
+        startsAt:
+          type: string
+          format: date-time
+        durationMinutes:
+          type:
+            - integer
+            - "null"
+        totalMarks:
+          type:
+            - number
+            - "null"
+        unitIds:
+          type: array
+          items:
+            type: string
+            format: uuid
+          description: Empty = the whole subject
+        createdAt:
+          type: string
+          format: date-time
+      required:
+        - id
+        - subjectId
+        - title
+        - examType
+        - startsAt
+        - durationMinutes
+        - totalMarks
+        - unitIds
+        - createdAt
+      additionalProperties: false
+    ExamType:
+      type: string
+      enum:
+        - END_SEMESTER
+        - MID_SEMESTER
+        - CLASS_TEST
+        - QUIZ
+        - PRACTICAL
+        - OTHER
+    CreateExamRequest:
+      type: object
+      properties:
+        title:
+          type: string
+          minLength: 1
+          maxLength: 120
+          example: DBMS End-Semester
+        examType:
+          $ref: "#/components/schemas/ExamType"
+        startsAt:
+          type: string
+          format: date-time
+          description: Instant in UTC (the UI converts from the student's time zone)
+        durationMinutes:
+          type:
+            - integer
+            - "null"
+          minimum: 1
+          maximum: 1440
+        totalMarks:
+          type:
+            - number
+            - "null"
+          exclusiveMinimum: 0
+          maximum: 999.99
+          description: Half marks allowed (up to 2 decimals)
+        unitIds:
+          type: array
+          items:
+            type: string
+            format: uuid
+          maxItems: 50
+          description: Units of the same subject the exam covers. Empty or omitted = the whole subject.
+      required:
+        - title
+        - examType
+        - startsAt
+      additionalProperties: false
+    UpdateExamRequest:
+      type: object
+      properties:
+        title:
+          type: string
+          minLength: 1
+          maxLength: 120
+          example: DBMS End-Semester
+        examType:
+          $ref: "#/components/schemas/ExamType"
+        startsAt:
+          type: string
+          format: date-time
+          description: Instant in UTC (the UI converts from the student's time zone)
+        durationMinutes:
+          type:
+            - integer
+            - "null"
+          minimum: 1
+          maximum: 1440
+        totalMarks:
+          type:
+            - number
+            - "null"
+          exclusiveMinimum: 0
+          maximum: 999.99
+          description: Half marks allowed (up to 2 decimals)
+        unitIds:
+          type: array
+          items:
+            type: string
+            format: uuid
+          maxItems: 50
+          description: Units of the same subject the exam covers. Empty or omitted = the whole subject.
+      additionalProperties: false
+    Syllabus:
+      type: object
+      properties:
+        subjectId:
+          type: string
+          format: uuid
+        units:
+          type: array
+          items:
+            $ref: "#/components/schemas/SyllabusUnit"
+        topicsWithoutUnit:
+          type: array
+          items:
+            $ref: "#/components/schemas/TopicNode"
+      required:
+        - subjectId
+        - units
+        - topicsWithoutUnit
+      additionalProperties: false
+    SyllabusUnit:
+      type: object
+      properties:
+        id:
+          type: string
+          format: uuid
+        unitNumber:
+          type: integer
+        title:
+          type: string
+        description:
+          type:
+            - string
+            - "null"
+        topics:
+          type: array
+          items:
+            $ref: "#/components/schemas/TopicNode"
+      required:
+        - id
+        - unitNumber
+        - title
+        - description
+        - topics
+      additionalProperties: false
+    TopicNode:
+      type: object
+      properties:
+        id:
+          type: string
+          format: uuid
+        title:
+          type: string
+        description:
+          type:
+            - string
+            - "null"
+        learningObjectives:
+          type: array
+          items:
+            type: string
+        position:
+          type: integer
+        depth:
+          type: integer
+        estimatedMinutes:
+          type:
+            - integer
+            - "null"
+        difficulty:
+          type:
+            - integer
+            - "null"
+        syllabusWeight:
+          type: number
+        source:
+          $ref: "#/components/schemas/TopicSource"
+        children:
+          type: array
+          items:
+            $ref: "#/components/schemas/TopicNode"
+      required:
+        - id
+        - title
+        - description
+        - learningObjectives
+        - position
+        - depth
+        - estimatedMinutes
+        - difficulty
+        - syllabusWeight
+        - source
+        - children
+      additionalProperties: false
+    TopicSource:
+      type: string
+      enum:
+        - EXTRACTED
+        - EXTRACTED_EDITED
+        - MANUAL
+    Job:
+      type: object
+      properties:
+        id:
+          type: string
+          format: uuid
+        type:
+          $ref: "#/components/schemas/JobType"
+        status:
+          $ref: "#/components/schemas/JobStatus"
+        progress:
+          type:
+            - integer
+            - "null"
+          minimum: 0
+          maximum: 100
+        errorMessage:
+          type:
+            - string
+            - "null"
+          description: Safe to show to the student
+        createdAt:
+          type: string
+          format: date-time
+        finishedAt:
+          type:
+            - string
+            - "null"
+          format: date-time
+        links:
+          type: object
+          properties:
+            resource:
+              type:
+                - string
+                - "null"
+              description: What the job produces, to fetch after SUCCEEDED (e.g. the syllabus draft)
+          required:
+            - resource
+          additionalProperties: false
+      required:
+        - id
+        - type
+        - status
+        - progress
+        - errorMessage
+        - createdAt
+        - finishedAt
+        - links
+      additionalProperties: false
+    JobType:
+      type: string
+      enum:
+        - DOCUMENT_INGEST
+        - SYLLABUS_EXTRACTION
+        - PYQ_EXTRACTION
+        - TEACHER_MATERIAL_ANALYSIS
+        - ANSWER_EVALUATION
+        - MATERIAL_GENERATION
+    JobStatus:
+      type: string
+      enum:
+        - PENDING
+        - RUNNING
+        - SUCCEEDED
+        - FAILED
+        - CANCELLED
+    ExtractSyllabusRequest:
+      type: object
+      properties:
+        documentId:
+          type: string
+          format: uuid
+          description: An uploaded SYLLABUS document of this subject
+      required:
+        - documentId
+      additionalProperties: false
+    SyllabusDraft:
+      type: object
+      properties:
+        units:
+          type: array
+          items:
+            type: object
+            properties:
+              id:
+                type: string
+                pattern: ^tmp-\d{1,6}$
+                description: Temporary ID, unique across the units and topics of one draft
+              unitNumber:
+                type: integer
+                minimum: 1
+                maximum: 50
+              title:
+                type: string
+                minLength: 1
+                maxLength: 200
+              topics:
+                type: array
+                items:
+                  $ref: "#/components/schemas/DraftTopic"
+            required:
+              - id
+              - unitNumber
+              - title
+              - topics
+            additionalProperties: false
+          maxItems: 50
+        topicsWithoutUnit:
+          type: array
+          items:
+            $ref: "#/components/schemas/DraftTopic"
+        suggestedPrerequisites:
+          type: array
+          items:
+            type: object
+            properties:
+              fromTempId:
+                type: string
+                pattern: ^tmp-\d{1,6}$
+                description: Learned first (the prerequisite)
+              toTempId:
+                type: string
+                pattern: ^tmp-\d{1,6}$
+                description: The topic that needs it
+              strength:
+                type: string
+                enum:
+                  - REQUIRED
+                  - HELPFUL
+            required:
+              - fromTempId
+              - toTempId
+              - strength
+            additionalProperties: false
+        warnings:
+          type: array
+          items:
+            $ref: "#/components/schemas/DraftWarning"
+        extraction:
+          type: object
+          properties:
+            method:
+              type: string
+              enum:
+                - RULES
+                - LLM
+            model:
+              type:
+                - string
+                - "null"
+            promptVersion:
+              type:
+                - string
+                - "null"
+            pageCount:
+              type: integer
+              minimum: 0
+          required:
+            - method
+            - model
+            - promptVersion
+            - pageCount
+          additionalProperties: false
+        jobId:
+          type: string
+          format: uuid
+        subjectId:
+          type: string
+          format: uuid
+        documentId:
+          type:
+            - string
+            - "null"
+          format: uuid
+      required:
+        - units
+        - topicsWithoutUnit
+        - suggestedPrerequisites
+        - warnings
+        - extraction
+        - jobId
+        - subjectId
+        - documentId
+      additionalProperties: false
+    DraftTopic:
+      type: object
+      properties:
+        id:
+          type: string
+          pattern: ^tmp-\d{1,6}$
+          description: Temporary ID, unique across the units and topics of one draft
+        title:
+          type: string
+          minLength: 1
+          maxLength: 200
+        position:
+          type: integer
+          minimum: 0
+        learningObjectives:
+          type: array
+          items:
+            type: string
+            maxLength: 300
+          maxItems: 20
+        estimatedMinutes:
+          type:
+            - integer
+            - "null"
+          minimum: 1
+          maximum: 1000
+        difficulty:
+          type:
+            - integer
+            - "null"
+          minimum: 1
+          maximum: 5
+        syllabusWeight:
+          type: number
+          exclusiveMinimum: 0
+          maximum: 9.999
+        source:
+          type: string
+          enum:
+            - EXTRACTED
+        children:
+          type: array
+          items:
+            $ref: "#/components/schemas/DraftTopicDepth1"
+      required:
+        - id
+        - title
+        - position
+        - learningObjectives
+        - estimatedMinutes
+        - difficulty
+        - syllabusWeight
+        - source
+        - children
+      additionalProperties: false
+    DraftTopicDepth1:
+      type: object
+      properties:
+        id:
+          type: string
+          pattern: ^tmp-\d{1,6}$
+          description: Temporary ID, unique across the units and topics of one draft
+        title:
+          type: string
+          minLength: 1
+          maxLength: 200
+        position:
+          type: integer
+          minimum: 0
+        learningObjectives:
+          type: array
+          items:
+            type: string
+            maxLength: 300
+          maxItems: 20
+        estimatedMinutes:
+          type:
+            - integer
+            - "null"
+          minimum: 1
+          maximum: 1000
+        difficulty:
+          type:
+            - integer
+            - "null"
+          minimum: 1
+          maximum: 5
+        syllabusWeight:
+          type: number
+          exclusiveMinimum: 0
+          maximum: 9.999
+        source:
+          type: string
+          enum:
+            - EXTRACTED
+        children:
+          type: array
+          items:
+            $ref: "#/components/schemas/DraftTopicDepth2"
+      required:
+        - id
+        - title
+        - position
+        - learningObjectives
+        - estimatedMinutes
+        - difficulty
+        - syllabusWeight
+        - source
+        - children
+      additionalProperties: false
+    DraftTopicDepth2:
+      type: object
+      properties:
+        id:
+          type: string
+          pattern: ^tmp-\d{1,6}$
+          description: Temporary ID, unique across the units and topics of one draft
+        title:
+          type: string
+          minLength: 1
+          maxLength: 200
+        position:
+          type: integer
+          minimum: 0
+        learningObjectives:
+          type: array
+          items:
+            type: string
+            maxLength: 300
+          maxItems: 20
+        estimatedMinutes:
+          type:
+            - integer
+            - "null"
+          minimum: 1
+          maximum: 1000
+        difficulty:
+          type:
+            - integer
+            - "null"
+          minimum: 1
+          maximum: 5
+        syllabusWeight:
+          type: number
+          exclusiveMinimum: 0
+          maximum: 9.999
+        source:
+          type: string
+          enum:
+            - EXTRACTED
+        children:
+          type: array
+          items:
+            $ref: "#/components/schemas/DraftTopicDepth3"
+      required:
+        - id
+        - title
+        - position
+        - learningObjectives
+        - estimatedMinutes
+        - difficulty
+        - syllabusWeight
+        - source
+        - children
+      additionalProperties: false
+    DraftTopicDepth3:
+      type: object
+      properties:
+        id:
+          type: string
+          pattern: ^tmp-\d{1,6}$
+          description: Temporary ID, unique across the units and topics of one draft
+        title:
+          type: string
+          minLength: 1
+          maxLength: 200
+        position:
+          type: integer
+          minimum: 0
+        learningObjectives:
+          type: array
+          items:
+            type: string
+            maxLength: 300
+          maxItems: 20
+        estimatedMinutes:
+          type:
+            - integer
+            - "null"
+          minimum: 1
+          maximum: 1000
+        difficulty:
+          type:
+            - integer
+            - "null"
+          minimum: 1
+          maximum: 5
+        syllabusWeight:
+          type: number
+          exclusiveMinimum: 0
+          maximum: 9.999
+        source:
+          type: string
+          enum:
+            - EXTRACTED
+        children:
+          type: array
+          items: {}
+          maxItems: 0
+      required:
+        - id
+        - title
+        - position
+        - learningObjectives
+        - estimatedMinutes
+        - difficulty
+        - syllabusWeight
+        - source
+        - children
+      additionalProperties: false
+    DraftWarning:
+      type: object
+      properties:
+        code:
+          $ref: "#/components/schemas/DraftWarningCode"
+        message:
+          type: string
+          description: Safe to show to the student
+        tempId:
+          type:
+            - string
+            - "null"
+          pattern: ^tmp-\d{1,6}$
+          description: Temporary ID, unique across the units and topics of one draft
+      required:
+        - code
+        - message
+        - tempId
+      additionalProperties: false
+    DraftWarningCode:
+      type: string
+      enum:
+        - NO_UNITS_FOUND
+        - EMPTY_UNIT
+        - DUPLICATE_MERGED
+        - DEPTH_FLATTENED
+        - LONG_TITLE
+        - SINGLE_WORD_TOPIC
+        - NOT_IN_SOURCE
+        - UNIT_TEXT_TRUNCATED
+        - UNIT_EXTRACTED_BY_RULES
+        - UNIT_RENUMBERED
+        - TOO_MANY_TOPICS
+        - PREREQUISITES_DROPPED
+        - PREREQUISITES_UNAVAILABLE
+    ConfirmSyllabusResponse:
+      type: object
+      properties:
+        syllabus:
+          $ref: "#/components/schemas/Syllabus"
+        notInNewSyllabus:
+          type: array
+          items:
+            type: object
+            properties:
+              id:
+                type: string
+                format: uuid
+              title:
+                type: string
+            required:
+              - id
+              - title
+            additionalProperties: false
+          description: "MERGE: existing topics the new syllabus doesn't contain. Kept; the student decides."
+        summary:
+          type: object
+          properties:
+            unitsAdded:
+              type: integer
+            topicsAdded:
+              type: integer
+            topicsMatched:
+              type: integer
+            prerequisitesAdded:
+              type: integer
+          required:
+            - unitsAdded
+            - topicsAdded
+            - topicsMatched
+            - prerequisitesAdded
+          additionalProperties: false
+      required:
+        - syllabus
+        - notInNewSyllabus
+        - summary
+      additionalProperties: false
+    ConfirmSyllabusRequest:
+      type: object
+      properties:
+        jobId:
+          type: string
+          format: uuid
+        mode:
+          type: string
+          enum:
+            - REPLACE
+            - MERGE
+          description: "REPLACE: only for a subject without units and topics. MERGE: units match by number, topics by normalized title under the same parent; existing topics are never deleted."
+        tree:
+          type: object
+          properties:
+            units:
+              type: array
+              items:
+                type: object
+                properties:
+                  id:
+                    type: string
+                    pattern: ^(tmp|new)-\d{1,6}$
+                    description: The draft's temporary ID ("tmp-N"), or "new-N" for a unit or topic added during review
+                  unitNumber:
+                    type: integer
+                    minimum: 1
+                    maximum: 50
+                  title:
+                    type: string
+                    minLength: 1
+                    maxLength: 200
+                  topics:
+                    type: array
+                    items:
+                      $ref: "#/components/schemas/ConfirmTopic"
+                required:
+                  - id
+                  - unitNumber
+                  - title
+                  - topics
+                additionalProperties: false
+              maxItems: 50
+            topicsWithoutUnit:
+              type: array
+              items:
+                $ref: "#/components/schemas/ConfirmTopic"
+            suggestedPrerequisites:
+              type: array
+              items:
+                type: object
+                properties:
+                  fromTempId:
+                    type: string
+                    pattern: ^(tmp|new)-\d{1,6}$
+                    description: Learned first (the prerequisite)
+                  toTempId:
+                    type: string
+                    pattern: ^(tmp|new)-\d{1,6}$
+                    description: The topic that needs it
+                  strength:
+                    type: string
+                    enum:
+                      - REQUIRED
+                      - HELPFUL
+                required:
+                  - fromTempId
+                  - toTempId
+                  - strength
+                additionalProperties: false
+              maxItems: 2000
+              description: The suggestions the student kept; stored as AI_SUGGESTED
+          required:
+            - units
+            - topicsWithoutUnit
+            - suggestedPrerequisites
+          additionalProperties: false
+      required:
+        - jobId
+        - mode
+        - tree
+      additionalProperties: false
+    ConfirmTopic:
+      type: object
+      properties:
+        id:
+          type: string
+          pattern: ^(tmp|new)-\d{1,6}$
+          description: The draft's temporary ID ("tmp-N"), or "new-N" for a unit or topic added during review
+        title:
+          type: string
+          minLength: 1
+          maxLength: 200
+        description:
+          type:
+            - string
+            - "null"
+          maxLength: 2000
+        learningObjectives:
+          type: array
+          items:
+            type: string
+            minLength: 1
+            maxLength: 300
+          maxItems: 20
+        estimatedMinutes:
+          type:
+            - integer
+            - "null"
+          minimum: 1
+          maximum: 1000
+        difficulty:
+          type:
+            - integer
+            - "null"
+          minimum: 1
+          maximum: 5
+        syllabusWeight:
+          type: number
+          exclusiveMinimum: 0
+          maximum: 9.999
+        children:
+          type: array
+          items:
+            $ref: "#/components/schemas/ConfirmTopicDepth1"
+      required:
+        - id
+        - title
+        - children
+      additionalProperties: false
+    ConfirmTopicDepth1:
+      type: object
+      properties:
+        id:
+          type: string
+          pattern: ^(tmp|new)-\d{1,6}$
+          description: The draft's temporary ID ("tmp-N"), or "new-N" for a unit or topic added during review
+        title:
+          type: string
+          minLength: 1
+          maxLength: 200
+        description:
+          type:
+            - string
+            - "null"
+          maxLength: 2000
+        learningObjectives:
+          type: array
+          items:
+            type: string
+            minLength: 1
+            maxLength: 300
+          maxItems: 20
+        estimatedMinutes:
+          type:
+            - integer
+            - "null"
+          minimum: 1
+          maximum: 1000
+        difficulty:
+          type:
+            - integer
+            - "null"
+          minimum: 1
+          maximum: 5
+        syllabusWeight:
+          type: number
+          exclusiveMinimum: 0
+          maximum: 9.999
+        children:
+          type: array
+          items:
+            $ref: "#/components/schemas/ConfirmTopicDepth2"
+      required:
+        - id
+        - title
+        - children
+      additionalProperties: false
+    ConfirmTopicDepth2:
+      type: object
+      properties:
+        id:
+          type: string
+          pattern: ^(tmp|new)-\d{1,6}$
+          description: The draft's temporary ID ("tmp-N"), or "new-N" for a unit or topic added during review
+        title:
+          type: string
+          minLength: 1
+          maxLength: 200
+        description:
+          type:
+            - string
+            - "null"
+          maxLength: 2000
+        learningObjectives:
+          type: array
+          items:
+            type: string
+            minLength: 1
+            maxLength: 300
+          maxItems: 20
+        estimatedMinutes:
+          type:
+            - integer
+            - "null"
+          minimum: 1
+          maximum: 1000
+        difficulty:
+          type:
+            - integer
+            - "null"
+          minimum: 1
+          maximum: 5
+        syllabusWeight:
+          type: number
+          exclusiveMinimum: 0
+          maximum: 9.999
+        children:
+          type: array
+          items:
+            $ref: "#/components/schemas/ConfirmTopicDepth3"
+      required:
+        - id
+        - title
+        - children
+      additionalProperties: false
+    ConfirmTopicDepth3:
+      type: object
+      properties:
+        id:
+          type: string
+          pattern: ^(tmp|new)-\d{1,6}$
+          description: The draft's temporary ID ("tmp-N"), or "new-N" for a unit or topic added during review
+        title:
+          type: string
+          minLength: 1
+          maxLength: 200
+        description:
+          type:
+            - string
+            - "null"
+          maxLength: 2000
+        learningObjectives:
+          type: array
+          items:
+            type: string
+            minLength: 1
+            maxLength: 300
+          maxItems: 20
+        estimatedMinutes:
+          type:
+            - integer
+            - "null"
+          minimum: 1
+          maximum: 1000
+        difficulty:
+          type:
+            - integer
+            - "null"
+          minimum: 1
+          maximum: 5
+        syllabusWeight:
+          type: number
+          exclusiveMinimum: 0
+          maximum: 9.999
+        children:
+          type: array
+          items: {}
+          maxItems: 0
+      required:
+        - id
+        - title
+        - children
+      additionalProperties: false
+    Unit:
+      type: object
+      properties:
+        id:
+          type: string
+          format: uuid
+        subjectId:
+          type: string
+          format: uuid
+        unitNumber:
+          type: integer
+        title:
+          type: string
+        description:
+          type:
+            - string
+            - "null"
+      required:
+        - id
+        - subjectId
+        - unitNumber
+        - title
+        - description
+      additionalProperties: false
+    CreateUnitRequest:
+      type: object
+      properties:
+        unitNumber:
+          type: integer
+          minimum: 1
+          maximum: 50
+          description: Unique within the subject. Omitted on create → the next number.
+        title:
+          type: string
+          minLength: 1
+          maxLength: 200
+          example: Relational Database Design
+        description:
+          type:
+            - string
+            - "null"
+          maxLength: 2000
+      required:
+        - title
+      additionalProperties: false
+    UpdateUnitRequest:
+      type: object
+      properties:
+        unitNumber:
+          type: integer
+          minimum: 1
+          maximum: 50
+          description: Unique within the subject. Omitted on create → the next number.
+        title:
+          type: string
+          minLength: 1
+          maxLength: 200
+          example: Relational Database Design
+        description:
+          type:
+            - string
+            - "null"
+          maxLength: 2000
+      additionalProperties: false
+    Topic:
+      type: object
+      properties:
+        id:
+          type: string
+          format: uuid
+        subjectId:
+          type: string
+          format: uuid
+        unitId:
+          type:
+            - string
+            - "null"
+          format: uuid
+        parentTopicId:
+          type:
+            - string
+            - "null"
+          format: uuid
+        title:
+          type: string
+        description:
+          type:
+            - string
+            - "null"
+        learningObjectives:
+          type: array
+          items:
+            type: string
+        position:
+          type: integer
+        depth:
+          type: integer
+        estimatedMinutes:
+          type:
+            - integer
+            - "null"
+        difficulty:
+          type:
+            - integer
+            - "null"
+        syllabusWeight:
+          type: number
+        source:
+          $ref: "#/components/schemas/TopicSource"
+      required:
+        - id
+        - subjectId
+        - unitId
+        - parentTopicId
+        - title
+        - description
+        - learningObjectives
+        - position
+        - depth
+        - estimatedMinutes
+        - difficulty
+        - syllabusWeight
+        - source
+      additionalProperties: false
+    CreateTopicRequest:
+      type: object
+      properties:
+        title:
+          type: string
+          minLength: 1
+          maxLength: 200
+          example: Normalization
+        parentTopicId:
+          type:
+            - string
+            - "null"
+          format: uuid
+          description: Null = top-level topic
+        unitId:
+          type:
+            - string
+            - "null"
+          format: uuid
+          description: Top-level topics only
+        description:
+          type:
+            - string
+            - "null"
+          maxLength: 2000
+        learningObjectives:
+          type: array
+          items:
+            type: string
+            minLength: 1
+            maxLength: 300
+          maxItems: 20
+          example: &a1
+            - Decompose a relation into 3NF
+        estimatedMinutes:
+          type:
+            - integer
+            - "null"
+          minimum: 1
+          maximum: 1000
+        difficulty:
+          type:
+            - integer
+            - "null"
+          minimum: 1
+          maximum: 5
+        syllabusWeight:
+          type: number
+          exclusiveMinimum: 0
+          maximum: 9.999
+          description: Relative importance in the syllabus. Default 1.
+      required:
+        - title
+      additionalProperties: false
+    TopicList:
+      type: object
+      properties:
+        items:
+          type: array
+          items:
+            $ref: "#/components/schemas/Topic"
+      required:
+        - items
+      additionalProperties: false
+    ReorderTopicsRequest:
+      type: object
+      properties:
+        orderedIds:
+          type: array
+          items:
+            type: string
+            format: uuid
+          minItems: 1
+          maxItems: 500
+          description: Every topic of ONE sibling group (same parent; or top-level in the same unit), in the new order.
+      required:
+        - orderedIds
+      additionalProperties: false
+    UpdateTopicRequest:
+      type: object
+      properties:
+        title:
+          type: string
+          minLength: 1
+          maxLength: 200
+          example: Normalization
+        parentTopicId:
+          type:
+            - string
+            - "null"
+          format: uuid
+          description: Move the topic (with its subtopics). Null = make it top-level.
+        unitId:
+          type:
+            - string
+            - "null"
+          format: uuid
+          description: Move a top-level topic (with its subtopics) to a unit. Null = no unit.
+        description:
+          type:
+            - string
+            - "null"
+          maxLength: 2000
+        learningObjectives:
+          type: array
+          items:
+            type: string
+            minLength: 1
+            maxLength: 300
+          maxItems: 20
+          example: *a1
+        estimatedMinutes:
+          type:
+            - integer
+            - "null"
+          minimum: 1
+          maximum: 1000
+        difficulty:
+          type:
+            - integer
+            - "null"
+          minimum: 1
+          maximum: 5
+        syllabusWeight:
+          type: number
+          exclusiveMinimum: 0
+          maximum: 9.999
+          description: Relative importance in the syllabus. Default 1.
+      additionalProperties: false
+    PrerequisiteGraph:
+      type: object
+      properties:
+        subjectId:
+          type: string
+          format: uuid
+        nodes:
+          type: array
+          items:
+            $ref: "#/components/schemas/PrerequisiteGraphNode"
+        edges:
+          type: array
+          items:
+            $ref: "#/components/schemas/Prerequisite"
+      required:
+        - subjectId
+        - nodes
+        - edges
+      additionalProperties: false
+    PrerequisiteGraphNode:
+      type: object
+      properties:
+        id:
+          type: string
+          format: uuid
+        title:
+          type: string
+        subjectId:
+          type: string
+          format: uuid
+        subjectName:
+          type: string
+        unitId:
+          type:
+            - string
+            - "null"
+          format: uuid
+        parentTopicId:
+          type:
+            - string
+            - "null"
+          format: uuid
+        depth:
+          type: integer
+        external:
+          type: boolean
+          description: A topic of another subject linked to this one
+      required:
+        - id
+        - title
+        - subjectId
+        - subjectName
+        - unitId
+        - parentTopicId
+        - depth
+        - external
+      additionalProperties: false
+    Prerequisite:
+      type: object
+      properties:
+        topicId:
+          type: string
+          format: uuid
+          description: The topic that needs the other one
+        prerequisiteTopicId:
+          type: string
+          format: uuid
+        strength:
+          $ref: "#/components/schemas/PrereqStrength"
+        source:
+          $ref: "#/components/schemas/PrereqSource"
+        createdAt:
+          type: string
+          format: date-time
+      required:
+        - topicId
+        - prerequisiteTopicId
+        - strength
+        - source
+        - createdAt
+      additionalProperties: false
+    PrereqStrength:
+      type: string
+      enum:
+        - REQUIRED
+        - HELPFUL
+    PrereqSource:
+      type: string
+      enum:
+        - AI_SUGGESTED
+        - AI_CONFIRMED
+        - USER
+      description: AI_SUGGESTED edges only influence teaching once confirmed (AI_CONFIRMED).
+    AddPrerequisiteRequest:
+      type: object
+      properties:
+        prerequisiteTopicId:
+          type: string
+          format: uuid
+          description: The topic needed first. May be in another subject of the student.
+        strength:
+          type: string
+          enum:
+            - REQUIRED
+            - HELPFUL
+          description: Default REQUIRED
+      required:
+        - prerequisiteTopicId
+      additionalProperties: false
+    UpdatePrerequisiteRequest:
+      type: object
+      properties:
+        strength:
+          $ref: "#/components/schemas/PrereqStrength"
+        confirmed:
+          type: boolean
+          enum:
+            - true
+          description: "Confirms an AI suggestion: source AI_SUGGESTED → AI_CONFIRMED"
+      additionalProperties: false
+    DocumentUploadResponse:
+      type: object
+      properties:
+        document:
+          $ref: "#/components/schemas/Document"
+        jobId:
+          type:
+            - string
+            - "null"
+          format: uuid
+          description: "Phase 2: always null (no ingestion yet). Phase 3: the ingestion job."
+      required:
+        - document
+        - jobId
+      additionalProperties: false
+    Document:
+      type: object
+      properties:
+        id:
+          type: string
+          format: uuid
+        title:
+          type: string
+        docType:
+          $ref: "#/components/schemas/DocumentType"
+        courseId:
+          type:
+            - string
+            - "null"
+          format: uuid
+        subjectId:
+          type:
+            - string
+            - "null"
+          format: uuid
+        originalFilename:
+          type: string
+          description: For display only
+        mimeType:
+          type: string
+          description: Verified from the content, not the upload
+        sizeBytes:
+          type: integer
+        status:
+          $ref: "#/components/schemas/DocumentStatus"
+        pageCount:
+          type:
+            - integer
+            - "null"
+        extractionMethod:
+          anyOf:
+            - $ref: "#/components/schemas/ExtractionMethod"
+            - type: "null"
+        errorMessage:
+          type:
+            - string
+            - "null"
+        processedAt:
+          type:
+            - string
+            - "null"
+          format: date-time
+        createdAt:
+          type: string
+          format: date-time
+      required:
+        - id
+        - title
+        - docType
+        - courseId
+        - subjectId
+        - originalFilename
+        - mimeType
+        - sizeBytes
+        - status
+        - pageCount
+        - extractionMethod
+        - errorMessage
+        - processedAt
+        - createdAt
+      additionalProperties: false
+    DocumentType:
+      type: string
+      enum:
+        - SYLLABUS
+        - LECTURE_NOTES
+        - TEACHER_MATERIAL
+        - TEXTBOOK
+        - ASSIGNMENT
+        - PYQ_PAPER
+        - OTHER
+    DocumentStatus:
+      type: string
+      enum:
+        - QUEUED
+        - PROCESSING
+        - READY
+        - FAILED
+    ExtractionMethod:
+      type: string
+      enum:
+        - TEXT_LAYER
+        - OCR
+        - MIXED
+    UploadDocumentRequest:
+      type: object
+      properties:
+        docType:
+          type: string
+          enum:
+            - SYLLABUS
+        subjectId:
+          type: string
+          format: uuid
+        title:
+          type:
+            - string
+            - "null"
+          maxLength: 200
+        file:
+          type: string
+          format: binary
+          description: PDF, TXT or MD, at most 25 MB. The type is checked from the content.
+      required:
+        - docType
+        - subjectId
+        - file
+      additionalProperties: false
   parameters: {}
 paths:
   /health:
@@ -451,7 +2167,7 @@ paths:
       tags:
         - Auth
       summary: The current user, profile and onboarding state
-      security: &a1
+      security: &a2
         - bearerAuth: []
       responses:
         "200":
@@ -477,7 +2193,7 @@ paths:
       tags:
         - Profile
       summary: The current student's profile
-      security: *a1
+      security: *a2
       responses:
         "200":
           description: Profile
@@ -507,7 +2223,7 @@ paths:
       tags:
         - Profile
       summary: Replace the editable profile fields (all fields required)
-      security: *a1
+      security: *a2
       requestBody:
         required: true
         content:
@@ -551,7 +2267,7 @@ paths:
         - Profile
       summary: Mark onboarding finished once the minimum setup exists
       description: '422 BUSINESS_RULE with details { rule: "ONBOARDING_INCOMPLETE", missing: [...] } until the required pieces exist. Calling it again returns the profile unchanged.'
-      security: *a1
+      security: *a2
       responses:
         "200":
           description: Profile with onboardingCompletedAt set
@@ -573,6 +2289,1702 @@ paths:
                 $ref: "#/components/schemas/ErrorBody"
         "422":
           description: BUSINESS_RULE
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorBody"
+        "429":
+          description: RATE_LIMITED
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorBody"
+  /api/v1/courses:
+    get:
+      tags:
+        - Courses
+      summary: The student's courses (terms), active first
+      security: *a2
+      responses:
+        "200":
+          description: Courses
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/CourseList"
+        "401":
+          description: UNAUTHENTICATED | TOKEN_EXPIRED
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorBody"
+        "429":
+          description: RATE_LIMITED
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorBody"
+    post:
+      tags:
+        - Courses
+      summary: Create a course; by default it becomes the active one
+      security: *a2
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/CreateCourseRequest"
+      responses:
+        "201":
+          description: Created course
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Course"
+        "400":
+          description: VALIDATION_FAILED
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorBody"
+        "401":
+          description: UNAUTHENTICATED | TOKEN_EXPIRED
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorBody"
+        "409":
+          description: CONFLICT
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorBody"
+        "429":
+          description: RATE_LIMITED
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorBody"
+  /api/v1/courses/{id}:
+    patch:
+      tags:
+        - Courses
+      summary: "Change some fields of a course (isActive: true deactivates the others)"
+      security: *a2
+      parameters:
+        - schema:
+            type: string
+            format: uuid
+          required: true
+          name: id
+          in: path
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/UpdateCourseRequest"
+      responses:
+        "200":
+          description: Updated course
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Course"
+        "400":
+          description: VALIDATION_FAILED
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorBody"
+        "401":
+          description: UNAUTHENTICATED | TOKEN_EXPIRED
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorBody"
+        "404":
+          description: NOT_FOUND
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorBody"
+        "409":
+          description: CONFLICT
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorBody"
+        "429":
+          description: RATE_LIMITED
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorBody"
+    delete:
+      tags:
+        - Courses
+      summary: Delete a course with its subjects and everything under them
+      security: *a2
+      parameters:
+        - schema:
+            type: string
+            format: uuid
+          required: true
+          name: id
+          in: path
+      responses:
+        "204":
+          description: Deleted
+        "400":
+          description: VALIDATION_FAILED
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorBody"
+        "401":
+          description: UNAUTHENTICATED | TOKEN_EXPIRED
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorBody"
+        "404":
+          description: NOT_FOUND
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorBody"
+        "429":
+          description: RATE_LIMITED
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorBody"
+  /api/v1/courses/{courseId}/subjects:
+    get:
+      tags:
+        - Subjects
+      summary: Subjects of a course, in the order they were added
+      security: *a2
+      parameters:
+        - schema:
+            type: string
+            format: uuid
+          required: true
+          name: courseId
+          in: path
+      responses:
+        "200":
+          description: Subjects
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/SubjectList"
+        "400":
+          description: VALIDATION_FAILED
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorBody"
+        "401":
+          description: UNAUTHENTICATED | TOKEN_EXPIRED
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorBody"
+        "404":
+          description: NOT_FOUND
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorBody"
+        "429":
+          description: RATE_LIMITED
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorBody"
+    post:
+      tags:
+        - Subjects
+      summary: Add a subject to a course (names are unique per course, ignoring case)
+      security: *a2
+      parameters:
+        - schema:
+            type: string
+            format: uuid
+          required: true
+          name: courseId
+          in: path
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/CreateSubjectRequest"
+      responses:
+        "201":
+          description: Created subject
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Subject"
+        "400":
+          description: VALIDATION_FAILED
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorBody"
+        "401":
+          description: UNAUTHENTICATED | TOKEN_EXPIRED
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorBody"
+        "404":
+          description: NOT_FOUND
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorBody"
+        "409":
+          description: CONFLICT
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorBody"
+        "429":
+          description: RATE_LIMITED
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorBody"
+  /api/v1/subjects/{id}:
+    get:
+      tags:
+        - Subjects
+      summary: One subject
+      security: *a2
+      parameters:
+        - schema:
+            type: string
+            format: uuid
+          required: true
+          name: id
+          in: path
+      responses:
+        "200":
+          description: Subject
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Subject"
+        "400":
+          description: VALIDATION_FAILED
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorBody"
+        "401":
+          description: UNAUTHENTICATED | TOKEN_EXPIRED
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorBody"
+        "404":
+          description: NOT_FOUND
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorBody"
+        "429":
+          description: RATE_LIMITED
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorBody"
+    patch:
+      tags:
+        - Subjects
+      summary: Change some fields of a subject
+      security: *a2
+      parameters:
+        - schema:
+            type: string
+            format: uuid
+          required: true
+          name: id
+          in: path
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/UpdateSubjectRequest"
+      responses:
+        "200":
+          description: Updated subject
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Subject"
+        "400":
+          description: VALIDATION_FAILED
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorBody"
+        "401":
+          description: UNAUTHENTICATED | TOKEN_EXPIRED
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorBody"
+        "404":
+          description: NOT_FOUND
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorBody"
+        "409":
+          description: CONFLICT
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorBody"
+        "429":
+          description: RATE_LIMITED
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorBody"
+    delete:
+      tags:
+        - Subjects
+      summary: Delete a subject with its units, topics and exams
+      security: *a2
+      parameters:
+        - schema:
+            type: string
+            format: uuid
+          required: true
+          name: id
+          in: path
+      responses:
+        "204":
+          description: Deleted
+        "400":
+          description: VALIDATION_FAILED
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorBody"
+        "401":
+          description: UNAUTHENTICATED | TOKEN_EXPIRED
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorBody"
+        "404":
+          description: NOT_FOUND
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorBody"
+        "429":
+          description: RATE_LIMITED
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorBody"
+  /api/v1/subjects/{id}/exams:
+    get:
+      tags:
+        - Exams
+      summary: Upcoming exams of a subject, soonest first
+      security: *a2
+      parameters:
+        - schema:
+            type: string
+            format: uuid
+          required: true
+          name: id
+          in: path
+      responses:
+        "200":
+          description: Exams
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ExamList"
+        "400":
+          description: VALIDATION_FAILED
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorBody"
+        "401":
+          description: UNAUTHENTICATED | TOKEN_EXPIRED
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorBody"
+        "404":
+          description: NOT_FOUND
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorBody"
+        "429":
+          description: RATE_LIMITED
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorBody"
+    post:
+      tags:
+        - Exams
+      summary: Add an upcoming exam
+      description: "422 BUSINESS_RULE with details { rule: \"UNIT_NOT_IN_SUBJECT\", unitIds: [...] } when a unit is not one of this subject's units."
+      security: *a2
+      parameters:
+        - schema:
+            type: string
+            format: uuid
+          required: true
+          name: id
+          in: path
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/CreateExamRequest"
+      responses:
+        "201":
+          description: Created exam
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Exam"
+        "400":
+          description: VALIDATION_FAILED
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorBody"
+        "401":
+          description: UNAUTHENTICATED | TOKEN_EXPIRED
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorBody"
+        "404":
+          description: NOT_FOUND
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorBody"
+        "422":
+          description: BUSINESS_RULE
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorBody"
+        "429":
+          description: RATE_LIMITED
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorBody"
+  /api/v1/exams/{id}:
+    patch:
+      tags:
+        - Exams
+      summary: Change some fields of an exam (unitIds, when sent, replaces the whole set)
+      security: *a2
+      parameters:
+        - schema:
+            type: string
+            format: uuid
+          required: true
+          name: id
+          in: path
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/UpdateExamRequest"
+      responses:
+        "200":
+          description: Updated exam
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Exam"
+        "400":
+          description: VALIDATION_FAILED
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorBody"
+        "401":
+          description: UNAUTHENTICATED | TOKEN_EXPIRED
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorBody"
+        "404":
+          description: NOT_FOUND
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorBody"
+        "422":
+          description: BUSINESS_RULE
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorBody"
+        "429":
+          description: RATE_LIMITED
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorBody"
+    delete:
+      tags:
+        - Exams
+      summary: Delete an exam
+      security: *a2
+      parameters:
+        - schema:
+            type: string
+            format: uuid
+          required: true
+          name: id
+          in: path
+      responses:
+        "204":
+          description: Deleted
+        "400":
+          description: VALIDATION_FAILED
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorBody"
+        "401":
+          description: UNAUTHENTICATED | TOKEN_EXPIRED
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorBody"
+        "404":
+          description: NOT_FOUND
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorBody"
+        "429":
+          description: RATE_LIMITED
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorBody"
+  /api/v1/subjects/{id}/syllabus:
+    get:
+      tags:
+        - Syllabus
+      summary: "The full topic tree: units → topics → subtopics, plus topics without a unit"
+      security: *a2
+      parameters:
+        - schema:
+            type: string
+            format: uuid
+          required: true
+          name: id
+          in: path
+      responses:
+        "200":
+          description: Syllabus tree
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Syllabus"
+        "400":
+          description: VALIDATION_FAILED
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorBody"
+        "401":
+          description: UNAUTHENTICATED | TOKEN_EXPIRED
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorBody"
+        "404":
+          description: NOT_FOUND
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorBody"
+        "429":
+          description: RATE_LIMITED
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorBody"
+  /api/v1/subjects/{id}/syllabus/extract:
+    post:
+      tags:
+        - Syllabus
+      summary: Read an uploaded syllabus into a draft topic tree (a background job)
+      description: "Poll the job, then fetch links.resource (the draft). If a job for the same document is still waiting or running, that job is returned. 422 BUSINESS_RULE details.rule: NOT_A_SYLLABUS, DOCUMENT_IN_OTHER_SUBJECT."
+      security: *a2
+      parameters:
+        - schema:
+            type: string
+            format: uuid
+          required: true
+          name: id
+          in: path
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/ExtractSyllabusRequest"
+      responses:
+        "202":
+          description: The extraction job
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Job"
+        "400":
+          description: VALIDATION_FAILED
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorBody"
+        "401":
+          description: UNAUTHENTICATED | TOKEN_EXPIRED
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorBody"
+        "404":
+          description: NOT_FOUND
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorBody"
+        "422":
+          description: BUSINESS_RULE
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorBody"
+        "429":
+          description: RATE_LIMITED
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorBody"
+  /api/v1/subjects/{id}/syllabus/draft:
+    get:
+      tags:
+        - Syllabus
+      summary: The draft tree of a finished extraction, for review
+      description: Temporary IDs ("tmp-N"); fromTempId must be learned before toTempId. 409 INVALID_STATE while the job is unfinished, failed or cancelled (details.status), or once the draft was saved. 502 JOB_RESULT_INVALID if the stored draft fails validation.
+      security: *a2
+      parameters:
+        - schema:
+            type: string
+            format: uuid
+          required: true
+          name: id
+          in: path
+        - schema:
+            type: string
+            format: uuid
+            description: The SYLLABUS_EXTRACTION job
+          required: true
+          description: The SYLLABUS_EXTRACTION job
+          name: jobId
+          in: query
+      responses:
+        "200":
+          description: Draft
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/SyllabusDraft"
+        "400":
+          description: VALIDATION_FAILED
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorBody"
+        "401":
+          description: UNAUTHENTICATED | TOKEN_EXPIRED
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorBody"
+        "404":
+          description: NOT_FOUND
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorBody"
+        "409":
+          description: INVALID_STATE
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorBody"
+        "429":
+          description: RATE_LIMITED
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorBody"
+        "502":
+          description: JOB_RESULT_INVALID
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorBody"
+  /api/v1/subjects/{id}/syllabus/confirm:
+    post:
+      tags:
+        - Syllabus
+      summary: Save the reviewed tree (REPLACE into an empty subject, or MERGE)
+      description: "The tree is the complete result: omitted topic fields mean empty. Body limit 1 MB. A draft can be saved once (then 409 INVALID_STATE). 422 BUSINESS_RULE details.rule: TOO_MANY_TOPICS, DUPLICATE_TEMP_ID, DUPLICATE_UNIT_NUMBER, DUPLICATE_SIBLING_TITLE, UNKNOWN_TEMP_ID, PREREQUISITE_ANCESTOR, PREREQUISITE_CYCLE, SYLLABUS_NOT_EMPTY."
+      security: *a2
+      parameters:
+        - schema:
+            type: string
+            format: uuid
+          required: true
+          name: id
+          in: path
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/ConfirmSyllabusRequest"
+      responses:
+        "200":
+          description: The saved syllabus
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ConfirmSyllabusResponse"
+        "400":
+          description: VALIDATION_FAILED
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorBody"
+        "401":
+          description: UNAUTHENTICATED | TOKEN_EXPIRED
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorBody"
+        "404":
+          description: NOT_FOUND
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorBody"
+        "409":
+          description: INVALID_STATE
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorBody"
+        "413":
+          description: PAYLOAD_TOO_LARGE
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorBody"
+        "422":
+          description: BUSINESS_RULE
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorBody"
+        "429":
+          description: RATE_LIMITED
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorBody"
+        "502":
+          description: JOB_RESULT_INVALID
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorBody"
+  /api/v1/subjects/{id}/units:
+    post:
+      tags:
+        - Syllabus
+      summary: Add a unit (unitNumber defaults to the next free number)
+      security: *a2
+      parameters:
+        - schema:
+            type: string
+            format: uuid
+          required: true
+          name: id
+          in: path
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/CreateUnitRequest"
+      responses:
+        "201":
+          description: Created unit
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Unit"
+        "400":
+          description: VALIDATION_FAILED
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorBody"
+        "401":
+          description: UNAUTHENTICATED | TOKEN_EXPIRED
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorBody"
+        "404":
+          description: NOT_FOUND
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorBody"
+        "409":
+          description: CONFLICT
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorBody"
+        "429":
+          description: RATE_LIMITED
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorBody"
+  /api/v1/units/{id}:
+    patch:
+      tags:
+        - Syllabus
+      summary: Change some fields of a unit
+      security: *a2
+      parameters:
+        - schema:
+            type: string
+            format: uuid
+          required: true
+          name: id
+          in: path
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/UpdateUnitRequest"
+      responses:
+        "200":
+          description: Updated unit
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Unit"
+        "400":
+          description: VALIDATION_FAILED
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorBody"
+        "401":
+          description: UNAUTHENTICATED | TOKEN_EXPIRED
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorBody"
+        "404":
+          description: NOT_FOUND
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorBody"
+        "409":
+          description: CONFLICT
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorBody"
+        "429":
+          description: RATE_LIMITED
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorBody"
+    delete:
+      tags:
+        - Syllabus
+      summary: Delete a unit; its topics are kept and move to "without unit"
+      security: *a2
+      parameters:
+        - schema:
+            type: string
+            format: uuid
+          required: true
+          name: id
+          in: path
+      responses:
+        "204":
+          description: Deleted
+        "400":
+          description: VALIDATION_FAILED
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorBody"
+        "401":
+          description: UNAUTHENTICATED | TOKEN_EXPIRED
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorBody"
+        "404":
+          description: NOT_FOUND
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorBody"
+        "429":
+          description: RATE_LIMITED
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorBody"
+  /api/v1/subjects/{id}/topics:
+    post:
+      tags:
+        - Syllabus
+      summary: Add a topic or subtopic (appended at the end of its siblings)
+      description: "422 BUSINESS_RULE details.rule: PARENT_IN_OTHER_SUBJECT, UNIT_NOT_IN_SUBJECT, TOPIC_DEPTH_EXCEEDED, DUPLICATE_SIBLING_TITLE."
+      security: *a2
+      parameters:
+        - schema:
+            type: string
+            format: uuid
+          required: true
+          name: id
+          in: path
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/CreateTopicRequest"
+      responses:
+        "201":
+          description: Created topic
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Topic"
+        "400":
+          description: VALIDATION_FAILED
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorBody"
+        "401":
+          description: UNAUTHENTICATED | TOKEN_EXPIRED
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorBody"
+        "404":
+          description: NOT_FOUND
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorBody"
+        "422":
+          description: BUSINESS_RULE
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorBody"
+        "429":
+          description: RATE_LIMITED
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorBody"
+  /api/v1/topics/reorder:
+    post:
+      tags:
+        - Syllabus
+      summary: Reorder one complete sibling group
+      description: "422 BUSINESS_RULE details.rule: NOT_ONE_SIBLING_GROUP."
+      security: *a2
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/ReorderTopicsRequest"
+      responses:
+        "200":
+          description: The group in its new order
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/TopicList"
+        "400":
+          description: VALIDATION_FAILED
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorBody"
+        "401":
+          description: UNAUTHENTICATED | TOKEN_EXPIRED
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorBody"
+        "404":
+          description: NOT_FOUND
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorBody"
+        "422":
+          description: BUSINESS_RULE
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorBody"
+        "429":
+          description: RATE_LIMITED
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorBody"
+  /api/v1/topics/{id}:
+    patch:
+      tags:
+        - Syllabus
+      summary: Edit a topic, or move it with its subtopics (parentTopicId / unitId)
+      description: "422 BUSINESS_RULE details.rule: PARENT_IN_OTHER_SUBJECT, PARENT_IS_DESCENDANT, UNIT_NOT_IN_SUBJECT, TOPIC_DEPTH_EXCEEDED, DUPLICATE_SIBLING_TITLE."
+      security: *a2
+      parameters:
+        - schema:
+            type: string
+            format: uuid
+          required: true
+          name: id
+          in: path
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/UpdateTopicRequest"
+      responses:
+        "200":
+          description: Updated topic
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Topic"
+        "400":
+          description: VALIDATION_FAILED
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorBody"
+        "401":
+          description: UNAUTHENTICATED | TOKEN_EXPIRED
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorBody"
+        "404":
+          description: NOT_FOUND
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorBody"
+        "422":
+          description: BUSINESS_RULE
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorBody"
+        "429":
+          description: RATE_LIMITED
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorBody"
+    delete:
+      tags:
+        - Syllabus
+      summary: Delete a topic with its subtopics and their prerequisite links
+      security: *a2
+      parameters:
+        - schema:
+            type: string
+            format: uuid
+          required: true
+          name: id
+          in: path
+      responses:
+        "204":
+          description: Deleted
+        "400":
+          description: VALIDATION_FAILED
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorBody"
+        "401":
+          description: UNAUTHENTICATED | TOKEN_EXPIRED
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorBody"
+        "404":
+          description: NOT_FOUND
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorBody"
+        "429":
+          description: RATE_LIMITED
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorBody"
+  /api/v1/subjects/{id}/prerequisite-graph:
+    get:
+      tags:
+        - Prerequisites
+      summary: Nodes and edges for the subject's prerequisite graph (React Flow)
+      security: *a2
+      parameters:
+        - schema:
+            type: string
+            format: uuid
+          required: true
+          name: id
+          in: path
+      responses:
+        "200":
+          description: Graph
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/PrerequisiteGraph"
+        "400":
+          description: VALIDATION_FAILED
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorBody"
+        "401":
+          description: UNAUTHENTICATED | TOKEN_EXPIRED
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorBody"
+        "404":
+          description: NOT_FOUND
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorBody"
+        "429":
+          description: RATE_LIMITED
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorBody"
+  /api/v1/topics/{id}/prerequisites:
+    post:
+      tags:
+        - Prerequisites
+      summary: Add "topic {id} needs prerequisiteTopicId"
+      description: "422 BUSINESS_RULE details.rule: PREREQUISITE_CYCLE (details.path: the loop as [{ id, title }]), PREREQUISITE_ANCESTOR. 409 CONFLICT if the link already exists."
+      security: *a2
+      parameters:
+        - schema:
+            type: string
+            format: uuid
+          required: true
+          name: id
+          in: path
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/AddPrerequisiteRequest"
+      responses:
+        "201":
+          description: Created link
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Prerequisite"
+        "400":
+          description: VALIDATION_FAILED
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorBody"
+        "401":
+          description: UNAUTHENTICATED | TOKEN_EXPIRED
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorBody"
+        "404":
+          description: NOT_FOUND
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorBody"
+        "409":
+          description: CONFLICT
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorBody"
+        "422":
+          description: BUSINESS_RULE
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorBody"
+        "429":
+          description: RATE_LIMITED
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorBody"
+  /api/v1/topics/{id}/prerequisites/{prerequisiteTopicId}:
+    patch:
+      tags:
+        - Prerequisites
+      summary: Change the strength, or confirm an AI suggestion
+      security: *a2
+      parameters:
+        - schema:
+            type: string
+            format: uuid
+          required: true
+          name: id
+          in: path
+        - schema:
+            type: string
+            format: uuid
+          required: true
+          name: prerequisiteTopicId
+          in: path
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/UpdatePrerequisiteRequest"
+      responses:
+        "200":
+          description: Updated link
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Prerequisite"
+        "400":
+          description: VALIDATION_FAILED
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorBody"
+        "401":
+          description: UNAUTHENTICATED | TOKEN_EXPIRED
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorBody"
+        "404":
+          description: NOT_FOUND
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorBody"
+        "429":
+          description: RATE_LIMITED
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorBody"
+    delete:
+      tags:
+        - Prerequisites
+      summary: Remove a prerequisite link
+      security: *a2
+      parameters:
+        - schema:
+            type: string
+            format: uuid
+          required: true
+          name: id
+          in: path
+        - schema:
+            type: string
+            format: uuid
+          required: true
+          name: prerequisiteTopicId
+          in: path
+      responses:
+        "204":
+          description: Deleted
+        "400":
+          description: VALIDATION_FAILED
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorBody"
+        "401":
+          description: UNAUTHENTICATED | TOKEN_EXPIRED
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorBody"
+        "404":
+          description: NOT_FOUND
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorBody"
+        "429":
+          description: RATE_LIMITED
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorBody"
+  /api/v1/documents:
+    post:
+      tags:
+        - Documents
+      summary: Upload a syllabus (PDF, TXT or MD, at most 25 MB)
+      description: "multipart/form-data. The type is decided from the content (PDF header; UTF-8 text). Phase 2: SYLLABUS only, answers 201 with jobId null. Limit: 30 uploads per hour."
+      security: *a2
+      requestBody:
+        required: true
+        content:
+          multipart/form-data:
+            schema:
+              $ref: "#/components/schemas/UploadDocumentRequest"
+      responses:
+        "201":
+          description: Stored
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/DocumentUploadResponse"
+        "400":
+          description: VALIDATION_FAILED
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorBody"
+        "401":
+          description: UNAUTHENTICATED | TOKEN_EXPIRED
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorBody"
+        "404":
+          description: NOT_FOUND
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorBody"
+        "409":
+          description: DUPLICATE_DOCUMENT
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorBody"
+        "413":
+          description: PAYLOAD_TOO_LARGE
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorBody"
+        "415":
+          description: UNSUPPORTED_MEDIA_TYPE
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorBody"
+        "429":
+          description: RATE_LIMITED
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorBody"
+  /api/v1/documents/{id}:
+    get:
+      tags:
+        - Documents
+      summary: A document with its processing status
+      security: *a2
+      parameters:
+        - schema:
+            type: string
+            format: uuid
+          required: true
+          name: id
+          in: path
+      responses:
+        "200":
+          description: Document
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Document"
+        "400":
+          description: VALIDATION_FAILED
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorBody"
+        "401":
+          description: UNAUTHENTICATED | TOKEN_EXPIRED
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorBody"
+        "404":
+          description: NOT_FOUND
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorBody"
+        "429":
+          description: RATE_LIMITED
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorBody"
+    delete:
+      tags:
+        - Documents
+      summary: Delete a document, its jobs and its file
+      security: *a2
+      parameters:
+        - schema:
+            type: string
+            format: uuid
+          required: true
+          name: id
+          in: path
+      responses:
+        "204":
+          description: Deleted
+        "400":
+          description: VALIDATION_FAILED
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorBody"
+        "401":
+          description: UNAUTHENTICATED | TOKEN_EXPIRED
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorBody"
+        "404":
+          description: NOT_FOUND
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorBody"
+        "429":
+          description: RATE_LIMITED
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorBody"
+  /api/v1/documents/{id}/file:
+    get:
+      tags:
+        - Documents
+      summary: "The original file (inline; Content-Security-Policy: sandbox)"
+      security: *a2
+      parameters:
+        - schema:
+            type: string
+            format: uuid
+          required: true
+          name: id
+          in: path
+      responses:
+        "200":
+          description: The stored bytes, with the verified Content-Type
+          content:
+            application/pdf:
+              schema:
+                type: string
+                format: binary
+            text/plain:
+              schema:
+                type: string
+                format: binary
+            text/markdown:
+              schema:
+                type: string
+                format: binary
+        "400":
+          description: VALIDATION_FAILED
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorBody"
+        "401":
+          description: UNAUTHENTICATED | TOKEN_EXPIRED
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorBody"
+        "404":
+          description: NOT_FOUND
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorBody"
+        "429":
+          description: RATE_LIMITED
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorBody"
+        "500":
+          description: INTERNAL
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorBody"
+  /api/v1/jobs/{id}:
+    get:
+      tags:
+        - Jobs
+      summary: Job status for polling (every 2 s for 20 s, then every 5 s)
+      security: *a2
+      parameters:
+        - schema:
+            type: string
+            format: uuid
+          required: true
+          name: id
+          in: path
+      responses:
+        "200":
+          description: Job
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Job"
+        "400":
+          description: VALIDATION_FAILED
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorBody"
+        "401":
+          description: UNAUTHENTICATED | TOKEN_EXPIRED
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorBody"
+        "404":
+          description: NOT_FOUND
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorBody"
+        "429":
+          description: RATE_LIMITED
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorBody"
+  /api/v1/jobs/{id}/cancel:
+    post:
+      tags:
+        - Jobs
+      summary: Cancel a pending or running job (a running one stops at its next step)
+      description: "Cancelling a cancelled job changes nothing. A finished job: 409 INVALID_STATE."
+      security: *a2
+      parameters:
+        - schema:
+            type: string
+            format: uuid
+          required: true
+          name: id
+          in: path
+      responses:
+        "202":
+          description: Cancelled
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Job"
+        "400":
+          description: VALIDATION_FAILED
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorBody"
+        "401":
+          description: UNAUTHENTICATED | TOKEN_EXPIRED
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorBody"
+        "404":
+          description: NOT_FOUND
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorBody"
+        "409":
+          description: INVALID_STATE
           content:
             application/json:
               schema:

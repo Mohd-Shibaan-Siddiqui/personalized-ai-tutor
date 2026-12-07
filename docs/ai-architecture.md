@@ -182,6 +182,15 @@ A loop in the same process (a separate asyncio task) that:
 
 CPU-heavy work (PDF parsing, OCR, embedding batches) runs in a **thread pool** so the HTTP server stays responsive.
 
+**As implemented (Phase 2 step 6, `services/ai/app/jobs/`):**
+- The claim only takes job types this worker has a handler for, so an older worker leaves newer job types alone.
+- Every progress report also renews the lease (`locked_at`). Every write after the claim is conditional (`WHERE status = 'RUNNING' AND locked_by = <this worker>`): if the student cancelled, or the lease expired and another worker took over, the write changes nothing and the handler stops (`JobStopped`). A late result can never overwrite a cancel.
+- Outcomes: success → `SUCCEEDED` (+ the document's page count, same transaction). `JobFailed` (permanent: scanned PDF, wrong owner, bad payload) → `FAILED` at once, with a student-safe message and `result.error.code`. Any other exception → retried after 30 s, then 2 min, up to `max_attempts`, with a generic message (details only in the log). Shutdown → the job goes back to `PENDING` without using an attempt.
+- Leases older than 15 min are re-queued (or failed after the last attempt) once a minute.
+- **Windows:** psycopg's async mode needs the selector event loop, so uvicorn runs with `--loop asyncio:SelectorEventLoop`, and the AI service connects to `127.0.0.1` (the container listens on IPv4 only; an async connect to `localhost` tries `::1` first and hangs).
+
+**Syllabus extraction (`app/syllabus/`):** `units.py` (regex units: "Unit I/1/One", "Module 3"; title on the next line; a duplicate summary table loses to the detailed copy; "Text Books", "References", "Course Outcomes" end the units), `rules.py` (mock mode and per-unit fallback: lists nested by numbering or ranked indentation, bold/large sub-headings, paragraphs split at sentences and `;`, "Head: a, b" and "Title (a, b)" give subtopics), `extract.py` (the pipeline; live mode: one BATCH-priority call per unit with only that unit's text, ≤ 10,000 characters, then one call for prerequisites choosing only listed IDs; an invalid answer for a unit falls back to the rules with a warning), `validate.py` (the code-side guarantees of phase-2-plan § 7), `prompts.py` (`PROMPT_VERSION`). Document text reaches the model only inside `<source>` tags, with `<source`/`</source` in the text escaped (`app/llm/untrusted.py`).
+
 ---
 
 ## 4. Document ingestion pipeline

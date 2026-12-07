@@ -4,6 +4,7 @@ import { existsSync } from 'node:fs';
 import { pathToFileURL } from 'node:url';
 import { createPrisma, type PrismaClient } from '../src/lib/prisma.js';
 import { hashPassword } from '../src/lib/password.js';
+import { SUBJECT_PALETTE } from '../src/modules/subjects/subjects.service.js';
 
 export const DEMO_STUDENT = {
   email: 'demo@student.local',
@@ -35,6 +36,40 @@ export async function seedDemoStudent(prisma: PrismaClient): Promise<{ userId: s
   return { userId: user.id };
 }
 
+export const DEMO_COURSE = {
+  name: 'B.Tech CSE, Semester 5',
+  semesterNumber: 5,
+  academicYear: '2026-27',
+  subjects: [
+    { name: 'Database Management Systems', code: 'CS501', selfRatedFamiliarity: 1 },
+    { name: 'Computer Networks', code: 'CS502', selfRatedFamiliarity: 0 },
+  ],
+} as const;
+
+/**
+ * Gives the demo student an active course with the two golden-path subjects
+ * (development-roadmap § 2), but only if they have no course yet: running the seed again
+ * never overwrites courses or subjects someone has edited.
+ */
+export async function seedDemoCourse(prisma: PrismaClient, userId: string): Promise<boolean> {
+  if ((await prisma.course.count({ where: { userId } })) > 0) return false;
+  const { subjects, ...course } = DEMO_COURSE;
+  await prisma.course.create({
+    data: {
+      ...course,
+      userId,
+      subjects: {
+        create: subjects.map((subject, i) => ({
+          ...subject,
+          userId,
+          color: SUBJECT_PALETTE[i % SUBJECT_PALETTE.length]!,
+        })),
+      },
+    },
+  });
+  return true;
+}
+
 async function main(): Promise<void> {
   if (process.env.NODE_ENV === 'production') {
     throw new Error('Refusing to seed demo data in production.');
@@ -47,6 +82,12 @@ async function main(): Promise<void> {
   try {
     const { userId } = await seedDemoStudent(prisma);
     console.log(`Seeded demo student ${DEMO_STUDENT.email} (id ${userId})`);
+    const created = await seedDemoCourse(prisma, userId);
+    console.log(
+      created
+        ? `Created course "${DEMO_COURSE.name}" with ${DEMO_COURSE.subjects.length} subjects`
+        : 'Demo student already has a course: left unchanged',
+    );
     console.log(`Log in with password: ${DEMO_STUDENT.password}`);
   } finally {
     await prisma.$disconnect();

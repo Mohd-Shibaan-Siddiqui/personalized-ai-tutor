@@ -1,5 +1,16 @@
+import { academicsHandlers } from './academics';
 import { authHandlers } from './auth';
+import { documentHandlers } from './documents';
 import { profileHandlers } from './profile';
+import { syllabusHandlers } from './syllabus';
+import { syllabusImportHandlers } from './syllabusImport';
 
-/** Every Phase 1 endpoint. Add new modules' handlers here. */
-export const handlers = [...authHandlers, ...profileHandlers];
+/** Every endpoint the real API serves. Add new modules' handlers here. */
+export const handlers = [
+  ...authHandlers,
+  ...profileHandlers,
+  ...academicsHandlers,
+  ...syllabusHandlers,
+  ...syllabusImportHandlers,
+  ...documentHandlers,
+];

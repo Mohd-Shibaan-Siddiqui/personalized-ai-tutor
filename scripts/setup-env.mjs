@@ -76,12 +76,22 @@ const apiUrls = {
     rootEnv.TUTOR_MIGRATOR_PASSWORD,
     'ai_tutor_test',
   ),
+  TEST_AI_DATABASE_URL: url('tutor_ai', rootEnv.TUTOR_AI_PASSWORD, 'ai_tutor_test'),
 };
 syncFromExample('apps/api', (key, example) => apiUrls[key] ?? generateSecrets(key, example));
 
 // 3. services/ai/.env: the internal token must be the SAME as the API's, or every
 //    Node -> Python call fails with 401.
+//    Python connects as tutor_ai (its job worker); its tests also get a tutor_app URL to
+//    create the users, documents and jobs that tutor_ai is not allowed to insert.
 const apiEnv = parseEnv(readFileSync(join(root, 'apps/api/.env'), 'utf8'));
-syncFromExample('services/ai', (key, example) =>
-  key === 'AI_INTERNAL_TOKEN' ? apiEnv.AI_INTERNAL_TOKEN : generateSecrets(key, example),
-);
+//    127.0.0.1, not localhost: the container listens on IPv4 only, and psycopg's async
+//    connect tries IPv6 (::1) first for "localhost", which hangs on Windows.
+const ipv4 = (connectionUrl) => connectionUrl.replace('@localhost:', '@127.0.0.1:');
+const aiValues = {
+  AI_INTERNAL_TOKEN: apiEnv.AI_INTERNAL_TOKEN,
+  DATABASE_URL: ipv4(url('tutor_ai', rootEnv.TUTOR_AI_PASSWORD, 'ai_tutor')),
+  TEST_DATABASE_URL: ipv4(url('tutor_ai', rootEnv.TUTOR_AI_PASSWORD, 'ai_tutor_test')),
+  TEST_SETUP_DATABASE_URL: ipv4(url('tutor_app', rootEnv.TUTOR_APP_PASSWORD, 'ai_tutor_test')),
+};
+syncFromExample('services/ai', (key, example) => aiValues[key] ?? generateSecrets(key, example));

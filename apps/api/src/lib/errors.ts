@@ -18,6 +18,8 @@ export const ERROR_STATUS = {
   BUSINESS_RULE: 422,
   RATE_LIMITED: 429,
   INTERNAL: 500,
+  /** A background job produced output that fails validation (the worker failed, not the caller). */
+  JOB_RESULT_INVALID: 502,
   AI_UNAVAILABLE: 503,
   AI_BUSY: 503,
   AI_TIMEOUT: 504,

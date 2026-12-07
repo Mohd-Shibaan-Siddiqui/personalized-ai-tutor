@@ -35,6 +35,7 @@
     "@ai-tutor/contracts": "^0.1.0",
     "@hookform/resolvers": "^7.0.12",
     "@tanstack/react-query": "^5.108.5",
+    "@xyflow/react": "^13.0.3",
     "openapi-fetch": "^0.17.0",
     "react": "^19.3.1",
     "react-dom": "^19.3.1",

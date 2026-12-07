@@ -69,3 +69,17 @@ export function SelectField({
     </Frame>
   );
 }
+
+export function TextAreaField({
+  id,
+  label,
+  error,
+  hint,
+  ...textarea
+}: FieldProps & ComponentProps<'textarea'>) {
+  return (
+    <Frame id={id} label={label} error={error} hint={hint}>
+      <textarea {...textarea} {...describedBy({ id, label, error, hint })} />
+    </Frame>
+  );
+}

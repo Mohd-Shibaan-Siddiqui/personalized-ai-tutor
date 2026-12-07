@@ -1,5 +1,7 @@
-// Golden-path smoke test (phase-1-plan § 12 and § 14): the whole stack, in a real browser.
-// register → onboarding (steps 1–4) → reload (still logged in) → logout → log in again.
+// Golden-path smoke test (phase-1-plan § 12 and § 14, phase-2-plan § 10): the whole stack,
+// in a real browser. register → onboarding (profile, course + subject, exam, preferences)
+// → subject page: topics, a prerequisite, the graph → reload (still logged in, data kept)
+// → logout → log in again.
 import { expect, test, type Page } from '@playwright/test';
 
 /** Uncaught exceptions in the page. (Console noise such as the expected 401 when the
@@ -43,10 +45,25 @@ test('a new student registers, onboards, stays logged in, logs out and back in',
     await page.getByRole('button', { name: 'Save and continue' }).click();
   });
 
-  await test.step('onboarding steps 2 and 3: placeholders until Phase 2', async () => {
+  await test.step('onboarding step 2: course and subject', async () => {
     await expect(page.getByRole('heading', { name: /Step 2 of 4/ })).toBeVisible();
+    await page.getByLabel('Course').fill('B.Tech CSE, Semester 5');
+    await page.getByLabel('Semester').fill('5');
+    await page.getByRole('button', { name: 'Save course' }).click();
+    await page.getByLabel('Subject name').fill('Database Management Systems');
+    await page.getByLabel('Code (optional)').fill('CS501');
+    await page.getByRole('button', { name: 'Add subject' }).click();
+    await expect(page.getByRole('list', { name: 'Subjects' })).toContainText('CS501');
     await page.getByRole('button', { name: 'Continue' }).click();
+  });
+
+  await test.step('onboarding step 3: an exam in the student time zone', async () => {
     await expect(page.getByRole('heading', { name: /Step 3 of 4/ })).toBeVisible();
+    await page.getByLabel('Exam title').fill('DBMS End-Semester');
+    await page.getByLabel('Date').fill('2026-12-01');
+    await page.getByLabel('Start time').fill('10:00');
+    await page.getByRole('button', { name: 'Add exam' }).click();
+    await expect(page.getByRole('list', { name: 'Exams' })).toContainText('10:00');
     await page.getByRole('button', { name: 'Continue' }).click();
   });
 
@@ -59,8 +76,47 @@ test('a new student registers, onboards, stays logged in, logs out and back in',
     await expect(page.getByRole('heading', { name: 'Welcome, Asha' })).toBeVisible();
   });
 
+  await test.step('subject page: topics, a prerequisite and the graph', async () => {
+    await page.getByRole('link', { name: /Database Management Systems/ }).click();
+    await expect(
+      page.getByRole('heading', { name: /Database Management Systems/, level: 1 }),
+    ).toBeVisible();
+    await page.getByLabel('New unit title').fill('Relational Model');
+    await page.getByRole('button', { name: 'Add unit' }).click();
+    const unit = page.getByRole('region', { name: 'Unit 1: Relational Model' });
+    for (const title of ['Keys', 'Normalization']) {
+      await unit.getByLabel('New topic in unit 1').fill(title);
+      await unit.getByRole('button', { name: 'Add topic' }).click();
+      await expect(unit.getByText(title, { exact: true })).toBeVisible();
+    }
+    await unit.getByRole('button', { name: 'Details of Normalization' }).click();
+    await unit.getByLabel('Topic to learn first').selectOption({ label: 'Keys' });
+    await unit.getByRole('button', { name: 'Add prerequisite' }).click();
+    await expect(unit.getByRole('list', { name: 'Prerequisites of Normalization' })).toContainText(
+      'Keys',
+    );
+
+    await page.getByRole('tab', { name: 'Prerequisite graph' }).click();
+    // React Flow draws both topics and one arrow between them, Keys left of Normalization.
+    const graph = page.getByRole('group', { name: /Prerequisite graph/ });
+    const keys = graph.locator('.react-flow__node', { hasText: 'Keys' });
+    const normalization = graph.locator('.react-flow__node', { hasText: 'Normalization' });
+    await expect(keys).toBeVisible();
+    await expect(normalization).toBeVisible();
+    await expect(graph.locator('.react-flow__edge')).toHaveCount(1);
+    const [k, n] = [await keys.boundingBox(), await normalization.boundingBox()];
+    expect(k!.x).toBeLessThan(n!.x);
+    await normalization.click(); // → the Topics tab, with Normalization highlighted
+    await expect(page.locator('[data-highlighted]')).toContainText('Normalization');
+  });
+
   await test.step('reload: the session survives (refresh cookie, token kept in memory only)', async () => {
     await page.reload();
+    // The tree came from the database, not from the page's memory.
+    await expect(page.getByRole('region', { name: 'Unit 1: Relational Model' })).toContainText(
+      'Normalization',
+    );
+    await page.getByRole('link', { name: 'Dashboard' }).click();
     await expect(page.getByRole('heading', { name: 'Welcome, Asha' })).toBeVisible();
     // The access token must not be stored where page scripts could steal it later.
     const stored = await page.evaluate(() =>

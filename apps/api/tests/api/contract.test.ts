@@ -11,10 +11,41 @@ import {
   authSessionResponse,
   currentUserResponse,
 } from '../../src/modules/auth/auth.schemas.js';
+import { courseListResponse, courseResponse } from '../../src/modules/courses/courses.schemas.js';
+import {
+  documentResponse,
+  MAX_UPLOAD_BYTES,
+  uploadResponse,
+} from '../../src/modules/documents/documents.schemas.js';
+import { examListResponse, examResponse } from '../../src/modules/exams/exams.schemas.js';
 import { healthResponse } from '../../src/modules/health/health.routes.js';
+import { jobResponse } from '../../src/modules/jobs/jobs.schemas.js';
+import {
+  prerequisiteGraphResponse,
+  prerequisiteResponse,
+} from '../../src/modules/prerequisites/prerequisites.schemas.js';
 import { profileResponse } from '../../src/modules/profile/profile.schemas.js';
+import {
+  subjectListResponse,
+  subjectResponse,
+} from '../../src/modules/subjects/subjects.schemas.js';
+import {
+  syllabusResponse,
+  topicListResponse,
+  topicResponse,
+  unitResponse,
+} from '../../src/modules/syllabus/syllabus.schemas.js';
 import { buildOpenApiDocument } from '../../src/openapi/document.js';
-import { buildApp, refreshTokenFrom, refreshWith, registerUser } from '../api-helpers.js';
+import {
+  addCourseWithSubject,
+  buildApp,
+  refreshTokenFrom,
+  refreshWith,
+  registerUser,
+  student,
+  studentWithSubject,
+  VALID_COURSE,
+} from '../api-helpers.js';
 import { resetDatabase, testConfig } from '../helpers.js';
 import { PROTECTED } from './protected-endpoints.js';
 
@@ -73,10 +104,143 @@ describe('success responses match their documented schemas', () => {
     });
     expectMatches(profileResponse, put.body);
 
+    await addCourseWithSubject(app, reg.accessToken);
     const done = await request(app)
       .post('/api/v1/profile/onboarding/complete')
       .auth(reg.accessToken, bearer);
     expectMatches(profileResponse, done.body);
+  });
+});
+
+describe('academic structure responses match their documented schemas', () => {
+  it('courses, subjects and exams: create, list, get, update', async () => {
+    const { api, userId } = await student(app);
+    const course = await api.post('/api/v1/courses', { ...VALID_COURSE, startsOn: '2026-07-15' });
+    expectMatches(courseResponse, course.body);
+    expectMatches(courseListResponse, (await api.get('/api/v1/courses')).body);
+    expectMatches(
+      courseResponse,
+      (await api.patch(`/api/v1/courses/${course.body.id}`, { name: 'Renamed' })).body,
+    );
+
+    const subjectsPath = `/api/v1/courses/${course.body.id}/subjects`;
+    const subject = await api.post(subjectsPath, { name: 'DBMS', selfRatedFamiliarity: 2 });
+    expectMatches(subjectResponse, subject.body);
+    expectMatches(subjectListResponse, (await api.get(subjectsPath)).body);
+    expectMatches(subjectResponse, (await api.get(`/api/v1/subjects/${subject.body.id}`)).body);
+    expectMatches(
+      subjectResponse,
+      (await api.patch(`/api/v1/subjects/${subject.body.id}`, { code: 'CS501' })).body,
+    );
+
+    const unit = await prisma.syllabusUnit.create({
+      data: { userId, subjectId: subject.body.id, unitNumber: 1, title: 'Unit I' },
+    });
+    const examsPath = `/api/v1/subjects/${subject.body.id}/exams`;
+    const exam = await api.post(examsPath, {
+      title: 'End-sem',
+      examType: 'END_SEMESTER',
+      startsAt: '2026-12-01T04:30:00Z',
+      totalMarks: 70,
+      unitIds: [unit.id],
+    });
+    expectMatches(examResponse, exam.body);
+    expectMatches(examListResponse, (await api.get(examsPath)).body);
+    expectMatches(
+      examResponse,
+      (await api.patch(`/api/v1/exams/${exam.body.id}`, { durationMinutes: 180 })).body,
+    );
+  });
+});
+
+describe('syllabus and prerequisite responses match their documented schemas', () => {
+  it('units, topics, tree, reorder, links and graph', async () => {
+    const { api, subject, topic, addSubject } = await studentWithSubject(app);
+    const unit = await api.post(`/api/v1/subjects/${subject.id}/units`, { title: 'Unit I' });
+    expectMatches(unitResponse, unit.body);
+    expectMatches(
+      unitResponse,
+      (await api.patch(`/api/v1/units/${unit.body.id}`, { title: 'U1' })).body,
+    );
+
+    const created = await api.post(`/api/v1/subjects/${subject.id}/topics`, {
+      title: 'Normalization',
+      unitId: unit.body.id,
+      learningObjectives: ['Explain 3NF'],
+      syllabusWeight: 1.5,
+    });
+    expectMatches(topicResponse, created.body);
+    const child = await topic('3NF', { parentTopicId: created.body.id });
+    await topic('BCNF', { parentTopicId: created.body.id });
+    expectMatches(
+      topicResponse,
+      (await api.patch(`/api/v1/topics/${child.id}`, { difficulty: 3 })).body,
+    );
+    expectMatches(
+      syllabusResponse,
+      (await api.get(`/api/v1/subjects/${subject.id}/syllabus`)).body,
+    );
+    const siblings = (
+      await prisma.topic.findMany({ where: { parentTopicId: created.body.id } })
+    ).map((t) => t.id);
+    expectMatches(
+      topicListResponse,
+      (await api.post('/api/v1/topics/reorder', { orderedIds: siblings.reverse() })).body,
+    );
+
+    const maths = await addSubject('Maths');
+    const sets = await topic('Sets', {}, maths.id);
+    const link = await api.post(`/api/v1/topics/${created.body.id}/prerequisites`, {
+      prerequisiteTopicId: sets.id,
+    });
+    expectMatches(prerequisiteResponse, link.body);
+    expectMatches(
+      prerequisiteResponse,
+      (
+        await api.patch(`/api/v1/topics/${created.body.id}/prerequisites/${sets.id}`, {
+          strength: 'HELPFUL',
+        })
+      ).body,
+    );
+    expectMatches(
+      prerequisiteGraphResponse,
+      (await api.get(`/api/v1/subjects/${subject.id}/prerequisite-graph`)).body,
+    );
+  });
+});
+
+describe('document and job responses match their documented schemas', () => {
+  it('upload, get, job, cancel; 409 duplicate, 413 and 415 errors', async () => {
+    const { api, accessToken, userId, subject } = await studentWithSubject(app);
+    const send = (content: Buffer, filename: string) =>
+      request(app)
+        .post('/api/v1/documents')
+        .auth(accessToken, bearer)
+        .attach('file', content, filename)
+        .field('docType', 'SYLLABUS')
+        .field('subjectId', subject.id);
+    const pdf = Buffer.from(`%PDF-1.7 contract ${crypto.randomUUID()}`);
+
+    const uploaded = await send(pdf, 'syllabus.pdf');
+    expect(uploaded.status).toBe(201);
+    expectMatches(uploadResponse, uploaded.body);
+    const id = uploaded.body.document.id as string;
+    expectMatches(documentResponse, (await api.get(`/api/v1/documents/${id}`)).body);
+
+    for (const res of [
+      await send(pdf, 'again.pdf'),
+      await send(Buffer.from('not a pdf'), 'fake.pdf'),
+      await send(Buffer.alloc(MAX_UPLOAD_BYTES + 1, 0x41), 'big.txt'),
+    ]) {
+      expect([409, 415, 413]).toContain(res.status);
+      expectMatches(errorBodySchema, res.body);
+    }
+
+    const job = await prisma.processingJob.create({
+      data: { userId, jobType: 'SYLLABUS_EXTRACTION', payload: { subjectId: subject.id } },
+    });
+    expectMatches(jobResponse, (await api.get(`/api/v1/jobs/${job.id}`)).body);
+    expectMatches(jobResponse, (await api.post(`/api/v1/jobs/${job.id}/cancel`)).body);
   });
 });
 
@@ -88,6 +252,25 @@ describe('error responses match the ErrorBody schema', () => {
     ['404 not found', () => request(app).get('/nowhere')],
   ])('%s', async (_label, send) => {
     expectMatches(errorBodySchema, (await send()).body);
+  });
+
+  it('409 conflict and 422 unit rule', async () => {
+    const { api } = await student(app);
+    const course = (await api.post('/api/v1/courses', VALID_COURSE)).body;
+    const subjectsPath = `/api/v1/courses/${course.id}/subjects`;
+    const subject = (await api.post(subjectsPath, { name: 'DBMS' })).body;
+    const conflict = await api.post(subjectsPath, { name: 'dbms' });
+    expect(conflict.status).toBe(409);
+    expectMatches(errorBodySchema, conflict.body);
+
+    const rule = await api.post(`/api/v1/subjects/${subject.id}/exams`, {
+      title: 'X',
+      examType: 'QUIZ',
+      startsAt: '2026-12-01T04:30:00Z',
+      unitIds: [crypto.randomUUID()],
+    });
+    expect(rule.status).toBe(422);
+    expectMatches(errorBodySchema, rule.body);
   });
 
   it('422 business rule', async () => {

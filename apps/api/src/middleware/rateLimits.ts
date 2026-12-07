@@ -14,12 +14,15 @@ export type RateLimitSettings = {
   refreshes: number;
   /** All other API requests per IP per minute. */
   general: number;
+  /** Document uploads per student per hour. */
+  uploads: number;
 };
 
 export const DEFAULT_RATE_LIMITS: RateLimitSettings = {
   credentialAttempts: 10,
   refreshes: 30,
   general: 300,
+  uploads: 30,
 };
 
 function limiter(windowMs: number, limit: number, key: (req: Request) => string): RequestHandler {
@@ -59,5 +62,11 @@ export function createRateLimiters(settings: RateLimitSettings = DEFAULT_RATE_LI
     }),
     refresh: limiter(FIFTEEN_MINUTES, settings.refreshes, ipKey),
     general: limiter(60 * 1000, settings.general, ipKey),
+    // Per student (runs after authenticate()): uploads write files and later start jobs.
+    uploads: limiter(
+      60 * 60 * 1000,
+      settings.uploads,
+      (req) => `user:${req.auth?.userId ?? ipKey(req)}`,
+    ),
   };
 }

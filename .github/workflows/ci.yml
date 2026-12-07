@@ -108,8 +108,27 @@ jobs:
       - run: uv run --all-groups ruff format --check .
       - run: uv run --all-groups ruff check --output-format=github .
       - run: uv run --all-groups mypy
-      - name: pytest (mock mode, no model download)
+      # The job worker's tests need the TEST database (phase-2-plan step 6). Node runs
+      # setup:env (matching passwords) and the Prisma migrations, which Python never runs.
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version-file: .nvmrc
+          cache: npm
+      - name: Install Node packages (for Prisma)
+        working-directory: .
+        run: npm ci
+      - name: Create .env files (throwaway generated passwords)
+        working-directory: .
+        run: npm run setup:env
+      - name: Start the database and migrate the test database
+        working-directory: .
+        run: npm run db:up && npm run db:migrate:test
+      - name: pytest (mock mode, no model download; worker tests on the test database)
         run: uv run --all-groups pytest
+      - name: Database logs
+        if: failure()
+        working-directory: .
+        run: npm run db:logs
 
   contracts:
     name: Contracts up to date
@@ -155,7 +174,7 @@ jobs:
       - name: Install Chromium (and the Linux libraries it needs)
         run: npx playwright install --with-deps chromium
         working-directory: apps/web
-      - name: Smoke test (starts web, API and AI in mock mode itself)
+      - name: E2E tests (smoke + syllabus import; starts web, API and AI in mock mode itself)
         run: npm run test:e2e
       - name: Upload the Playwright report (open index.html; traces show each step)
         if: failure()

@@ -6,6 +6,7 @@ from app.llm.ollama_provider import OllamaProvider
 from app.llm.scheduler import InferenceScheduler
 from app.main import create_app
 from app.services import Services
+from app.syllabus.extract import LlmSource
 from tests.conftest import TOKEN, make_settings
 
 
@@ -25,7 +26,8 @@ def test_mock_mode_health(client: TestClient) -> None:
 def _live_client(handler: httpx.MockTransport) -> TestClient:
     settings = make_settings(ai_mode="live", llm_model="qwen3:4b-instruct-2507-q4_K_M")
     llm = OllamaProvider("http://ollama.test", settings.llm_model, 8192, 5, transport=handler)
-    services = Services(llm, NotLoadedEmbeddingProvider(), InferenceScheduler(3))
+    scheduler = InferenceScheduler(3)
+    services = Services(llm, NotLoadedEmbeddingProvider(), scheduler, LlmSource(llm, scheduler))
     return TestClient(create_app(settings, services), headers={"X-Internal-Token": TOKEN})
 
 

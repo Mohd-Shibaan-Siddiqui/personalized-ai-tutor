@@ -38,11 +38,20 @@ export const profileHandlers = [
   http.post('*/api/v1/profile/onboarding/complete', ({ request }) => {
     const user = requireUser(request);
     if (user instanceof Response) return user;
-    if (!user.profile.degreeProgram) {
-      return errorResponse(422, 'BUSINESS_RULE', 'Please finish your profile first.', {
-        rule: 'ONBOARDING_INCOMPLETE',
-        missing: ['degreeProgram'],
-      });
+    if (!user.profile.onboardingCompletedAt) {
+      // Same rule as the API: profile basics + an active course with at least one subject.
+      const active = db.state.courses.find((c) => c.userId === user.id && c.isActive);
+      const missing = [
+        ...(user.profile.degreeProgram ? [] : ['degreeProgram']),
+        ...(active ? [] : ['activeCourse']),
+        ...(active && db.state.subjects.some((s) => s.courseId === active.id) ? [] : ['subjects']),
+      ];
+      if (missing.length > 0) {
+        return errorResponse(422, 'BUSINESS_RULE', 'Please finish the setup first.', {
+          rule: 'ONBOARDING_INCOMPLETE',
+          missing,
+        });
+      }
     }
     db.update(() => {
       user.profile.onboardingCompletedAt ??= new Date().toISOString();

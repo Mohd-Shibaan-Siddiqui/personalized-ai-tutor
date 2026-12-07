@@ -5,6 +5,7 @@
 import type { ErrorRequestHandler, RequestHandler } from 'express';
 import { ZodError } from 'zod';
 import { AppError, type ErrorBody } from '../lib/errors.js';
+import { isUniqueViolation } from '../lib/prismaErrors.js';
 import { toFieldIssues } from './validate.js';
 
 /** Unknown route → 404 in the standard format (Express's default is an HTML page). */
@@ -37,6 +38,12 @@ function normalize(err: unknown): { error: AppError; unexpected: boolean } {
   }
   const parserError = fromBodyParser(err);
   if (parserError) return { error: parserError, unexpected: false };
+  // Safety net: services turn the uniqueness conflicts they expect into specific messages,
+  // but a race between two requests can still reach the database's unique index.
+  if (isUniqueViolation(err)) {
+    const error = new AppError('CONFLICT', 'This conflicts with existing data. Please reload.');
+    return { error, unexpected: false };
+  }
   return {
     error: new AppError('INTERNAL', 'Something went wrong. Please try again.', { cause: err }),
     unexpected: true,

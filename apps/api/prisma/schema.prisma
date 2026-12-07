@@ -39,8 +39,16 @@ model User {
   createdAt    DateTime  @default(now()) @map("created_at") @db.Timestamptz(6)
   updatedAt    DateTime  @updatedAt @map("updated_at") @db.Timestamptz(6)
 
-  refreshTokens RefreshToken[]
-  profile       StudentProfile?
+  refreshTokens      RefreshToken[]
+  profile            StudentProfile?
+  courses            Course[]
+  subjects           Subject[]
+  syllabusUnits      SyllabusUnit[]
+  topics             Topic[]
+  topicPrerequisites TopicPrerequisite[]
+  scheduledExams     ScheduledExam[]
+  documents          Document[]
+  processingJobs     ProcessingJob[]
 
   @@map("users")
 }
@@ -88,4 +96,339 @@ model StudentProfile {
   user User @relation(fields: [userId], references: [id], onDelete: Cascade)
 
   @@map("student_profiles")
+}
+
+// ─── B. Academic structure ────────────────────────────────────────────────────
+
+enum TopicSource {
+  EXTRACTED
+  EXTRACTED_EDITED
+  MANUAL
+}
+
+enum PrereqStrength {
+  REQUIRED
+  HELPFUL
+}
+
+/// AI suggestions only influence teaching once the student confirms them.
+enum PrereqSource {
+  AI_SUGGESTED
+  AI_CONFIRMED
+  USER
+}
+
+/// Shared with exam_papers (Phase 7).
+enum ExamType {
+  END_SEMESTER
+  MID_SEMESTER
+  CLASS_TEST
+  QUIZ
+  PRACTICAL
+  OTHER
+}
+
+/// One academic term for a student. Partial UQ (user_id) WHERE is_active: at most one
+/// active course (hand-written SQL).
+model Course {
+  id             String    @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  userId         String    @map("user_id") @db.Uuid
+  name           String    @db.VarChar(120)
+  /// CHECK 1–12
+  semesterNumber Int       @map("semester_number") @db.SmallInt
+  /// e.g. "2026-27" (CHECK on the format)
+  academicYear   String    @map("academic_year") @db.VarChar(9)
+  startsOn       DateTime? @map("starts_on") @db.Date
+  /// CHECK ends_on >= starts_on
+  endsOn         DateTime? @map("ends_on") @db.Date
+  isActive       Boolean   @default(true) @map("is_active")
+  createdAt      DateTime  @default(now()) @map("created_at") @db.Timestamptz(6)
+  updatedAt      DateTime  @updatedAt @map("updated_at") @db.Timestamptz(6)
+
+  user      User       @relation(fields: [userId], references: [id], onDelete: Cascade)
+  subjects  Subject[]
+  documents Document[]
+
+  @@index([userId])
+  @@map("courses")
+}
+
+/// UQ (course_id, lower(name)) is an expression index (hand-written SQL); it also serves
+/// lookups by course_id. teacher_profile_id arrives with teacher_profiles (Phase 8).
+model Subject {
+  id                   String   @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  userId               String   @map("user_id") @db.Uuid
+  courseId             String   @map("course_id") @db.Uuid
+  name                 String   @db.VarChar(120)
+  code                 String?  @db.VarChar(20)
+  /// CHECK 0–4. Onboarding answer; only a weak prior for mastery.
+  selfRatedFamiliarity Int?     @map("self_rated_familiarity") @db.SmallInt
+  /// "#RRGGBB" (CHECK)
+  color                String?  @db.Char(7)
+  createdAt            DateTime @default(now()) @map("created_at") @db.Timestamptz(6)
+  updatedAt            DateTime @updatedAt @map("updated_at") @db.Timestamptz(6)
+
+  user           User            @relation(fields: [userId], references: [id], onDelete: Cascade)
+  course         Course          @relation(fields: [courseId], references: [id], onDelete: Cascade)
+  units          SyllabusUnit[]
+  topics         Topic[]
+  scheduledExams ScheduledExam[]
+  documents      Document[]
+
+  @@index([userId])
+  @@map("subjects")
+}
+
+model SyllabusUnit {
+  id               String   @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  userId           String   @map("user_id") @db.Uuid
+  subjectId        String   @map("subject_id") @db.Uuid
+  /// CHECK >= 1
+  unitNumber       Int      @map("unit_number") @db.SmallInt
+  title            String   @db.VarChar(200)
+  description      String?
+  /// The syllabus document it was extracted from.
+  sourceDocumentId String?  @map("source_document_id") @db.Uuid
+  createdAt        DateTime @default(now()) @map("created_at") @db.Timestamptz(6)
+  updatedAt        DateTime @updatedAt @map("updated_at") @db.Timestamptz(6)
+
+  user           User                @relation(fields: [userId], references: [id], onDelete: Cascade)
+  subject        Subject             @relation(fields: [subjectId], references: [id], onDelete: Cascade)
+  sourceDocument Document?           @relation(fields: [sourceDocumentId], references: [id], onDelete: SetNull)
+  topics         Topic[]
+  examUnits      ScheduledExamUnit[]
+
+  @@unique([subjectId, unitNumber])
+  @@index([userId])
+  @@index([sourceDocumentId])
+  @@map("syllabus_units")
+}
+
+/// The topic hierarchy (self-referencing). Rules in code: the parent is in the same
+/// subject, parent links never loop, depth = parent depth + 1.
+model Topic {
+  id                 String      @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  userId             String      @map("user_id") @db.Uuid
+  subjectId          String      @map("subject_id") @db.Uuid
+  unitId             String?     @map("unit_id") @db.Uuid
+  /// Null = top-level topic.
+  parentTopicId      String?     @map("parent_topic_id") @db.Uuid
+  title              String      @db.VarChar(200)
+  /// Lowercased, trimmed, punctuation removed. Matching (MERGE) and uniqueness.
+  normalizedTitle    String      @map("normalized_title") @db.VarChar(200)
+  description        String?
+  learningObjectives String[]    @default([]) @map("learning_objectives")
+  /// Order among siblings (CHECK >= 0)
+  position           Int
+  /// CHECK 0–3, and 0 exactly when there is no parent
+  depth              Int         @db.SmallInt
+  /// CHECK > 0
+  estimatedMinutes   Int?        @map("estimated_minutes") @db.SmallInt
+  /// CHECK 1–5
+  difficulty         Int?        @db.SmallInt
+  /// CHECK > 0. Relative importance in the syllabus (priority engine).
+  syllabusWeight     Decimal     @default(1.000) @map("syllabus_weight") @db.Decimal(4, 3)
+  source             TopicSource
+  createdAt          DateTime    @default(now()) @map("created_at") @db.Timestamptz(6)
+  updatedAt          DateTime    @updatedAt @map("updated_at") @db.Timestamptz(6)
+
+  user          User                @relation(fields: [userId], references: [id], onDelete: Cascade)
+  subject       Subject             @relation(fields: [subjectId], references: [id], onDelete: Cascade)
+  unit          SyllabusUnit?       @relation(fields: [unitId], references: [id], onDelete: SetNull)
+  parent        Topic?              @relation("TopicTree", fields: [parentTopicId], references: [id], onDelete: Cascade)
+  children      Topic[]             @relation("TopicTree")
+  /// Edges "this topic needs X".
+  prerequisites TopicPrerequisite[] @relation("TopicNeeds")
+  /// Edges "X needs this topic".
+  dependents    TopicPrerequisite[] @relation("TopicIsNeeded")
+
+  /// The SQL is edited to UNIQUE NULLS NOT DISTINCT, so two top-level topics
+  /// (parent_topic_id NULL) can't share a title either (docs/prisma-migrations.md § 3).
+  @@unique([subjectId, parentTopicId, normalizedTitle], map: "topics_sibling_title_key")
+  @@index([userId])
+  @@index([unitId])
+  @@index([parentTopicId])
+  @@map("topics")
+}
+
+/// The prerequisite graph. CHECK topic_id <> prerequisite_topic_id; the no-cycle rule is
+/// enforced in code. May cross subjects (same user).
+model TopicPrerequisite {
+  topicId             String         @map("topic_id") @db.Uuid
+  prerequisiteTopicId String         @map("prerequisite_topic_id") @db.Uuid
+  userId              String         @map("user_id") @db.Uuid
+  strength            PrereqStrength @default(REQUIRED)
+  source              PrereqSource
+  createdAt           DateTime       @default(now()) @map("created_at") @db.Timestamptz(6)
+  updatedAt           DateTime       @updatedAt @map("updated_at") @db.Timestamptz(6)
+
+  user         User  @relation(fields: [userId], references: [id], onDelete: Cascade)
+  topic        Topic @relation("TopicNeeds", fields: [topicId], references: [id], onDelete: Cascade)
+  prerequisite Topic @relation("TopicIsNeeded", fields: [prerequisiteTopicId], references: [id], onDelete: Cascade)
+
+  @@id([topicId, prerequisiteTopicId])
+  @@index([prerequisiteTopicId])
+  @@index([userId])
+  @@map("topic_prerequisites")
+}
+
+/// Upcoming exams (past papers are exam_papers, Phase 7).
+model ScheduledExam {
+  id              String   @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  userId          String   @map("user_id") @db.Uuid
+  subjectId       String   @map("subject_id") @db.Uuid
+  title           String   @db.VarChar(120)
+  examType        ExamType @map("exam_type")
+  startsAt        DateTime @map("starts_at") @db.Timestamptz(6)
+  /// CHECK > 0
+  durationMinutes Int?     @map("duration_minutes") @db.SmallInt
+  /// CHECK > 0
+  totalMarks      Decimal? @map("total_marks") @db.Decimal(5, 2)
+  createdAt       DateTime @default(now()) @map("created_at") @db.Timestamptz(6)
+  updatedAt       DateTime @updatedAt @map("updated_at") @db.Timestamptz(6)
+
+  user    User                @relation(fields: [userId], references: [id], onDelete: Cascade)
+  subject Subject             @relation(fields: [subjectId], references: [id], onDelete: Cascade)
+  units   ScheduledExamUnit[]
+
+  @@index([userId, startsAt])
+  @@index([subjectId])
+  @@map("scheduled_exams")
+}
+
+/// Which units an exam covers. No rows = the whole subject.
+model ScheduledExamUnit {
+  scheduledExamId String @map("scheduled_exam_id") @db.Uuid
+  unitId          String @map("unit_id") @db.Uuid
+
+  scheduledExam ScheduledExam @relation(fields: [scheduledExamId], references: [id], onDelete: Cascade)
+  unit          SyllabusUnit  @relation(fields: [unitId], references: [id], onDelete: Cascade)
+
+  @@id([scheduledExamId, unitId])
+  @@index([unitId])
+  @@map("scheduled_exam_units")
+}
+
+// ─── C. Documents & AI jobs ───────────────────────────────────────────────────
+
+enum DocumentType {
+  SYLLABUS
+  LECTURE_NOTES
+  TEACHER_MATERIAL
+  TEXTBOOK
+  ASSIGNMENT
+  PYQ_PAPER
+  OTHER
+}
+
+enum DocumentStatus {
+  QUEUED
+  PROCESSING
+  READY
+  FAILED
+}
+
+enum ExtractionMethod {
+  TEXT_LAYER
+  OCR
+  MIXED
+}
+
+enum JobType {
+  DOCUMENT_INGEST
+  SYLLABUS_EXTRACTION
+  PYQ_EXTRACTION
+  TEACHER_MATERIAL_ANALYSIS
+  ANSWER_EVALUATION
+  MATERIAL_GENERATION
+}
+
+enum JobStatus {
+  PENDING
+  RUNNING
+  SUCCEEDED
+  FAILED
+  CANCELLED
+}
+
+/// An uploaded file. The AI service (tutor_ai) may read it and update only the
+/// processing columns (column-level grant, hand-written SQL).
+model Document {
+  id               String            @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  userId           String            @map("user_id") @db.Uuid
+  courseId         String?           @map("course_id") @db.Uuid
+  subjectId        String?           @map("subject_id") @db.Uuid
+  docType          DocumentType      @map("doc_type")
+  title            String            @db.VarChar(200)
+  /// Display only. Never used as a file path.
+  originalFilename String            @map("original_filename") @db.VarChar(255)
+  /// e.g. "{userId}/{uuid}.pdf". Never returned by any API.
+  storageKey       String            @unique @map("storage_key") @db.VarChar(300)
+  /// Verified from magic bytes.
+  mimeType         String            @map("mime_type") @db.VarChar(100)
+  /// CHECK > 0
+  sizeBytes        BigInt            @map("size_bytes")
+  /// Lowercase hex (CHECK)
+  sha256           String            @db.Char(64)
+  pageCount        Int?              @map("page_count")
+  status           DocumentStatus    @default(QUEUED)
+  extractionMethod ExtractionMethod? @map("extraction_method")
+  /// User-safe message.
+  errorMessage     String?           @map("error_message") @db.VarChar(500)
+  processedAt      DateTime?         @map("processed_at") @db.Timestamptz(6)
+  createdAt        DateTime          @default(now()) @map("created_at") @db.Timestamptz(6)
+  updatedAt        DateTime          @updatedAt @map("updated_at") @db.Timestamptz(6)
+
+  user           User            @relation(fields: [userId], references: [id], onDelete: Cascade)
+  course         Course?         @relation(fields: [courseId], references: [id], onDelete: SetNull)
+  subject        Subject?        @relation(fields: [subjectId], references: [id], onDelete: SetNull)
+  syllabusUnits  SyllabusUnit[]
+  processingJobs ProcessingJob[]
+
+  /// Target of document_chunks' composite FK (Phase 3): a chunk's owner can never
+  /// differ from its document's owner.
+  @@unique([id, userId])
+  /// Uploading the same file twice finds the existing document (409 DUPLICATE_DOCUMENT).
+  @@unique([userId, sha256])
+  @@index([userId, subjectId])
+  @@index([courseId])
+  @@index([subjectId])
+  @@map("documents")
+}
+
+/// The job queue (AD-5). Partial indexes for the worker and the finalizer are
+/// hand-written SQL. tutor_ai may read jobs and update only the worker columns.
+model ProcessingJob {
+  id           String    @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  userId       String    @map("user_id") @db.Uuid
+  jobType      JobType   @map("job_type")
+  status       JobStatus @default(PENDING)
+  documentId   String?   @map("document_id") @db.Uuid
+  /// Input from Node: everything the worker needs (it can't read business tables).
+  payload      Json
+  /// Output, e.g. a draft topic tree. Node validates it before use.
+  result       Json?
+  /// CHECK 0–100
+  progress     Int?      @db.SmallInt
+  errorMessage String?   @map("error_message") @db.VarChar(1000)
+  attempts     Int       @default(0) @db.SmallInt
+  maxAttempts  Int       @default(3) @map("max_attempts") @db.SmallInt
+  /// Back-off scheduling.
+  runAfter     DateTime  @default(now()) @map("run_after") @db.Timestamptz(6)
+  /// Worker lease: a RUNNING job locked for more than 15 minutes is re-queued.
+  lockedAt     DateTime? @map("locked_at") @db.Timestamptz(6)
+  lockedBy     String?   @map("locked_by") @db.VarChar(100)
+  startedAt    DateTime? @map("started_at") @db.Timestamptz(6)
+  finishedAt   DateTime? @map("finished_at") @db.Timestamptz(6)
+  /// Set by Node once it has applied the result (e.g. syllabus confirmed).
+  finalizedAt  DateTime? @map("finalized_at") @db.Timestamptz(6)
+  createdAt    DateTime  @default(now()) @map("created_at") @db.Timestamptz(6)
+  updatedAt    DateTime  @updatedAt @map("updated_at") @db.Timestamptz(6)
+
+  user     User      @relation(fields: [userId], references: [id], onDelete: Cascade)
+  document Document? @relation(fields: [documentId], references: [id], onDelete: Cascade)
+
+  @@index([userId])
+  @@index([documentId])
+  @@map("processing_jobs")
 }

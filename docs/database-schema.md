@@ -901,12 +901,12 @@ Three PostgreSQL roles (created by `infra/db/init/`). Passwords come from enviro
 |---|---|---|
 | `tutor_migrator` | `prisma migrate` only | Owns the schema; DDL |
 | `tutor_app` | Node API at runtime | `SELECT, INSERT, UPDATE, DELETE` on all tables. No DDL |
-| `tutor_ai` | Python AI service | `SELECT, INSERT, DELETE` on `document_chunks` · `SELECT, UPDATE` on `processing_jobs` · `SELECT` on `documents` plus `UPDATE (status, page_count, extraction_method, error_message, processed_at)` on `documents` (**column-level grant**). **Nothing else.** |
+| `tutor_ai` | Python AI service | `SELECT, INSERT, DELETE` on `document_chunks` · `SELECT` on `processing_jobs` plus `UPDATE` of only the worker's columns (status, result, progress, error_message, attempts, run_after, locked_at, locked_by, started_at, finished_at, updated_at) · `SELECT` on `documents` plus `UPDATE (status, page_count, extraction_method, error_message, processed_at, updated_at)` (**column-level grants**: the AI service can't change a job's owner, type or input, or a document's owner or file). **Nothing else.** |
 
 The grants for `tutor_ai` are written in migration SQL so they stay in sync with the tables.
 **Effect:** a bug or prompt injection in the AI service **cannot** read mastery, answers or another user's profile, because the database itself refuses. Isolation between students in vector search still depends on the `user_id` filter in Python's query. That is one small, well-tested function, with a test that inserts two users' chunks and checks each search only returns its own user's.
 
-In early development (Phases 1–2), `tutor_migrator` and `tutor_app` may be the same role. **`tutor_ai` is mandatory from Phase 3**, the first time Python touches the database.
+**`tutor_ai` is used from Phase 2**, the first time Python touches the database (the syllabus-extraction job worker, phase-2-plan § 3). Its `processing_jobs`/`documents` grants are in migration `20261206085006_academic_structure`; the `document_chunks` grants arrive with that table in Phase 3. `apps/api/tests/db/academic-structure.test.ts` logs in as `tutor_ai` and checks both what it may and may not do.
 
 ---
 

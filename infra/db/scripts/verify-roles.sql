@@ -38,7 +38,8 @@ EXCEPTION WHEN insufficient_privilege THEN
 END $$;
 RESET ROLE;
 
--- 3. The AI role has no table access until Phase 3 grants it.
+-- 3. New tables are never readable by the AI role: migrations grant it access table by table
+--    (database-schema.md § 7), and default privileges give it nothing.
 SET ROLE tutor_ai;
 DO $$
 BEGIN

@@ -130,13 +130,14 @@ node -e "console.log(require('crypto').randomBytes(48).toString('base64url'))"
 | `DATABASE_URL` | `postgresql://tutor_app:<pw>@localhost:5433/ai_tutor` |
 | `MIGRATION_DATABASE_URL` | `postgresql://tutor_migrator:<pw>@localhost:5433/ai_tutor` (used only by migration scripts) |
 | `TEST_DATABASE_URL` / `TEST_MIGRATION_DATABASE_URL` | Same, for the `ai_tutor_test` database (integration tests wipe it) |
+| `TEST_AI_DATABASE_URL` | `tutor_ai` on `ai_tutor_test`: the grant tests check the AI service's restricted role. Already have an `.env`? Run `npm run setup:env` again: it only adds what's missing |
 | `JWT_SECRET` | generated secret (≥ 32 characters) |
 | `ACCESS_TOKEN_TTL_MINUTES` / `REFRESH_TOKEN_TTL_DAYS` | `15` / `7` |
 | `BCRYPT_COST` | `12` (tests use 4; production refuses < 12) |
 | `WEB_ORIGIN` | `http://localhost:5173` (CORS + Origin check) |
 | `AI_SERVICE_URL` | `http://127.0.0.1:8000` |
 | `AI_INTERNAL_TOKEN` | generated secret (**same value** as in the AI service) |
-| `STORAGE_DIR` | absolute path to the repo's `storage/` folder |
+| `STORAGE_DIR` | optional; default: the repo's `storage/` folder (uploads, git-ignored). Tests use a temporary folder |
 
 **`services/ai/.env`** (✅ = used now; the rest arrives with Phase 3 ingestion)
 | Variable | Example |
@@ -148,8 +149,10 @@ node -e "console.log(require('crypto').randomBytes(48).toString('base64url'))"
 | ✅ `LLM_MODEL` | `qwen3:4b-instruct-2507-q4_K_M` (until the bake-off decides) |
 | ✅ `LLM_NUM_CTX` | `8192` |
 | ✅ `MAX_INTERACTIVE_QUEUE` | `3` (more waiting tutor requests → `503 AI_BUSY`) |
-| `DATABASE_URL` | `postgresql://tutor_ai:<pw>@localhost:5433/ai_tutor` (**restricted role**) |
-| `STORAGE_DIR` | same folder as the API's (read-only use) |
+| ✅ `DATABASE_URL` | `postgresql://tutor_ai:<pw>@127.0.0.1:5433/ai_tutor` (**restricted role**; `setup:env` fills it in). Use **`127.0.0.1`**, not `localhost`: psycopg's async connect tries IPv6 first and hangs on Windows, because the container listens on IPv4 only. Empty = no job worker, `/health` says database `skipped` |
+| ✅ `STORAGE_DIR` | optional; the same folder as the API's (default: the repo's `storage/`), only read here |
+| ✅ `WORKER_ENABLED` | optional, `true` (the job worker runs whenever `DATABASE_URL` is set) |
+| ✅ `TEST_DATABASE_URL`, `TEST_SETUP_DATABASE_URL` | tests only: `ai_tutor_test` as `tutor_ai` and as `tutor_app` (to create rows `tutor_ai` may not insert) |
 | `EMBEDDING_MODEL` | `BAAI/bge-small-en-v1.5` |
 | `RERANKER_ENABLED` | `false` |
 | `TESSERACT_CMD` | `C:\Program Files\Tesseract-OCR\tesseract.exe` (if not on PATH) |
@@ -172,7 +175,8 @@ npm install                              # ✅ all workspaces; also generates th
 npm run db:up                            # ✅ PostgreSQL + pgvector; first start creates roles + databases
 npm run db:verify                        # ✅ checks logins and privileges of the three roles
 npm run db:migrate                       # ✅ applies Prisma migrations (as tutor_migrator)
-npm run db:seed                          # ✅ demo student: demo@student.local / demo-student-2026
+npm run db:seed                          # ✅ demo student: demo@student.local / demo-student-2026,
+                                         #    with an active course (DBMS + CN) if they have none yet
 npm run dev:api                          # ✅ http://localhost:4000 (auto-restarts on change)
 npm test                                 # ✅ API + web tests (API tests need the database running)
 npm run dev:web                          # ✅ http://localhost:5173 (start dev:api first)
@@ -180,15 +184,16 @@ npm run dev:web:mock                     # ✅ the UI against MSW mocks, no back
 
 uv sync --directory services\ai          # ✅ creates services\ai\.venv with pinned Python + packages
 npm run dev:ai                           # ✅ AI service on http://127.0.0.1:8000 (auto-reloads)
-npm run test:ai                          # ✅ Python tests (mock mode, no model or database needed)
+npm run db:migrate:test                  # ✅ migrate ai_tutor_test (once per new migration; test:ai needs it)
+npm run test:ai                          # ✅ Python tests (mock mode, no model; worker tests use ai_tutor_test)
 npx playwright install chromium          # ✅ once (from apps\web): the browser for E2E tests (~150 MB)
-npm run test:e2e                         # ✅ golden-path browser test; starts its own stack (needs db:up)
+npm run test:e2e                         # ✅ browser tests (golden path + syllabus import); starts its own stack (needs db:up)
 npm run lint:ai                          # ✅ Ruff format check + Ruff lint + mypy (strict)
 ```
 
-`dev:ai` runs `uvicorn app.main:create_app --factory --host 127.0.0.1 --port 8000 --reload` inside `services/ai`. `--factory` is needed because the app is built by a function (so tests can build it with their own settings), and `127.0.0.1` keeps it reachable from this machine only. Every request needs the `X-Internal-Token` header; there is no `/docs` page on purpose (the contract is `packages/contracts/ai.openapi.json`).
+`dev:ai` runs `uvicorn app.main:create_app --factory --loop asyncio:SelectorEventLoop --host 127.0.0.1 --port 8000 --reload` inside `services/ai`. `--factory` is needed because the app is built by a function (so tests can build it with their own settings), `--loop asyncio:SelectorEventLoop` because psycopg's async mode can't use Windows' default event loop (on Linux it is the default anyway), and `127.0.0.1` keeps it reachable from this machine only. With `DATABASE_URL` set, the service also runs the **job worker** (syllabus extraction). Every request needs the `X-Internal-Token` header; there is no `/docs` page on purpose (the contract is `packages/contracts/ai.openapi.json`).
 
-`test:e2e` runs `apps/web/playwright.config.ts`. It starts its **own** production-like stack on other ports (web 5174, API 4100 compiled with `NODE_ENV=production`, AI 8100 in mock mode), using the `ai_tutor_test` database, so it works while your dev servers run and never adds users to your dev data.
+`test:e2e` runs `apps/web/playwright.config.ts`. It starts its **own** production-like stack on other ports (web 5174, API 4100 compiled with `NODE_ENV=production`, AI 8100 in mock mode), using the `ai_tutor_test` database, so it works while your dev servers run and never adds users to your dev data. Its uploads go to `storage/e2e/` (both the API and the AI service get that folder as `STORAGE_DIR`, so the worker reads what Node wrote). Two spec files: `e2e/smoke.spec.ts` (register → onboarding → subject tree → graph → logout/login) and `e2e/syllabus.spec.ts` (upload → the Python worker's draft → review → save → graph → revised syllabus → MERGE keeps the topic IDs; a text-free PDF shows the "scanned" message).
 On a slow network, skip the ~200 MB Chromium download and use the Edge that every Windows 11 machine has: `$env:PLAYWRIGHT_CHANNEL='msedge'; npm run test:e2e` (CI always uses Playwright's own Chromium).
 
 **Mock-mode quick start** (frontend or backend members without a model): keep `AI_MODE=mock` (the default). The AI service starts in seconds, loads no models, and returns schema-valid placeholder output.
@@ -205,7 +210,7 @@ On a slow network, skip the ~200 MB Chromium download and use the Edge that ever
 | `npm run db:verify` | Ends with `All database checks passed.` |
 | `npm run db:status` | `Database schema is up to date!` |
 | `curl http://localhost:4000/health` | `"status":"ok"`, `"db":"ok"`, `"ai":"ok"` (AI service not running → `"status":"degraded"`, `"ai":"unavailable"`, still HTTP 200) |
-| `curl http://127.0.0.1:8000/health -H "X-Internal-Token: <token>"` | `status: ok`, `mode: live` or `mock`, `database: skipped` (until Phase 3). Live mode with Ollama down → HTTP 503, `model.available: false` |
+| `curl http://127.0.0.1:8000/health -H "X-Internal-Token: <token>"` | `status: ok`, `mode: live` or `mock`, `database: ok` (`skipped` if `DATABASE_URL` is empty: then no job worker runs). Live mode with Ollama down → HTTP 503, `model.available: false` |
 | Open http://localhost:5173 | Login page. Log in with the seeded demo student; you land on onboarding (the seed leaves it unfinished) |
 | Tests: `npm test`, `npm run test:ai`, `npm run test:e2e` | All pass (Python tests run in mock mode, no model needed) |
 
@@ -248,6 +253,11 @@ If only one laptop runs the model well, the others can use its Ollama over the *
 | Pytest warns that Starlette's TestClient wants `httpx2` | Known and harmless: we stay on the vetted `httpx` until Starlette's migration settles |
 | CORS error in the browser | `WEB_ORIGIN` must exactly match the Vite URL, including the port |
 | 401 between Node and Python | `AI_INTERNAL_TOKEN` differs between the two `.env` files |
+| AI `/health` says database `error`, or `test:ai` stops with `PoolTimeout` | Use `127.0.0.1` instead of `localhost` in `services/ai/.env` (see `DATABASE_URL`); check `npm run db:up` |
+| `test:ai` fails with "The test database has no tables" | `npm run db:migrate:test` |
+| `test:ai` says `Psycopg cannot use the 'ProactorEventLoop'` | Start uvicorn with `--loop asyncio:SelectorEventLoop` (the npm scripts do) |
 | `test:e2e` fails at start: port 4100, 5174 or 8100 in use | An earlier E2E run is still running (or crashed). Stop that process; the E2E stack never reuses running servers |
+| `dev:web`, `dev:web:mock` or `test:e2e` says "Found another Vite dev/preview process for this project … (PID n)" but none is running | A Vite server was stopped abruptly (Playwright always stops its servers that way) and left its lock file; Windows then gave its process number to another program, so Vite thinks it still runs. Check the PID in Task Manager; if it isn't Vite (node), delete `appsweb
+ode_modules.vitelock*.json` |
 | `test:e2e` fails: "Executable doesn't exist" | Run `npx playwright install chromium` in `apps\web` (again after a Playwright upgrade) |
 | An E2E test failed and you want to see why | `npx playwright show-report` in `apps\web` opens the report; each failed test has a trace (every step, with screenshots and network calls). CI uploads the same report as an artifact |
